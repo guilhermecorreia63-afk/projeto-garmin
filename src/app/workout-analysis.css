@@ -1,0 +1,467 @@
+.awa {
+  display: grid;
+  width: min(1080px, 100%);
+  gap: 16px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+  color: var(--ink);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.awa-header,
+.awa-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.awa-eyebrow {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.3px;
+}
+.awa-header h2 {
+  margin: 6px 0;
+  font-size: clamp(23px, 4vw, 32px);
+  letter-spacing: -0.9px;
+}
+.awa-header p,
+.awa-section-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.awa-header-stats {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  white-space: nowrap;
+}
+.awa-header-stats strong {
+  font-size: 23px;
+}
+.awa-header-stats small,
+.awa-header-stats span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+.awa-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+}
+.awa-summary > div {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 13px;
+}
+.awa-summary > div + div {
+  border-left: 1px solid var(--line);
+}
+.awa-summary span,
+.awa-target small {
+  color: var(--muted);
+  font-size: 9px;
+}
+.awa-summary strong {
+  font-size: 14px;
+}
+.awa-notices {
+  display: grid;
+  gap: 5px;
+  border: 1px solid #755f31;
+  border-radius: 10px;
+  padding: 10px 13px;
+  background: color-mix(in srgb, var(--surface) 88%, #b8903e);
+  color: var(--ink);
+}
+.awa-notices p {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.awa-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.awa-modes button,
+.awa-small-button {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10px;
+}
+.awa-modes button.is-active {
+  border-color: #a8c975;
+  background: color-mix(in srgb, var(--surface) 88%, #b9ed48);
+  color: var(--ink);
+  font-weight: 700;
+}
+.awa-modes button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.awa-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 17px;
+  background: var(--surface);
+}
+.awa-section-head {
+  align-items: center;
+  margin-bottom: 12px;
+}
+.awa-section-head h3 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.3px;
+}
+.awa-section-head p {
+  margin-top: 5px;
+}
+.awa-target-list {
+  display: grid;
+}
+.awa-target {
+  display: grid;
+  grid-template-columns:
+    minmax(170px, 1.4fr) repeat(2, minmax(75px, 0.6fr))
+    auto;
+  align-items: center;
+  gap: 11px;
+  border-top: 1px solid var(--line);
+  padding: 11px 2px;
+}
+.awa-target > div:first-child,
+.awa-target > div:not(:first-child) {
+  display: grid;
+  gap: 4px;
+}
+.awa-target > div:first-child span {
+  color: var(--muted);
+  font-size: 9px;
+}
+.awa-target > div strong {
+  font-size: 11px;
+}
+.awa-status {
+  border-radius: 99px;
+  padding: 5px 8px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+.awa-status-within {
+  background: color-mix(in srgb, var(--surface) 84%, #a8d36b);
+  color: var(--ink);
+}
+.awa-chart {
+  height: 280px;
+  margin-top: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.awa-chart > p {
+  margin: 0 0 3px 5px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.awa-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.awa-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.awa-table th {
+  padding: 9px 8px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.awa-table td {
+  border-top: 1px solid var(--line);
+  padding: 10px 8px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.awa-text-button {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--ink);
+  font-size: 9px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.awa-lap-labels {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 8px;
+}
+.awa-editor-cell {
+  white-space: normal !important;
+}
+.awa-range-editor {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 7px 0;
+}
+.awa-range-editor > strong {
+  align-self: center;
+  margin-right: auto;
+  font-size: 10px;
+}
+.awa-range-editor label,
+.awa-cut {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.awa-range-editor input,
+.awa-cut select {
+  min-width: 90px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+}
+.awa-range-editor small,
+.awa-range-editor p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 9px;
+  white-space: normal;
+}
+.awa-range-editor p {
+  color: var(--ink);
+}
+.awa-cut {
+  grid-template-columns: auto minmax(130px, 220px) 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.awa-cut label {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+.awa-cut > span,
+.awa-section-head > span {
+  color: var(--muted);
+  font-size: 9px;
+}
+.awa-empty {
+  margin: 12px 0 2px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.awa-lap-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 8px;
+  margin-bottom: 11px;
+  border-radius: 9px;
+  padding: 10px;
+  background: var(--surface-soft);
+}
+.awa-lap-summary > div {
+  display: grid;
+  gap: 4px;
+}
+.awa-lap-summary span {
+  color: var(--muted);
+  font-size: 8px;
+}
+.awa-lap-summary strong {
+  color: var(--ink);
+  font-size: 11px;
+}
+.workout-analysis-loader {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  min-height: 180px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
+.workout-analysis-loader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 5px;
+}
+.workout-analysis-loader-actions > button {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 10px;
+}
+@media (max-width: 600px) {
+  .awa {
+    gap: 12px;
+    padding: 21px 13px 30px;
+  }
+  .awa-card {
+    padding: 13px;
+  }
+  .awa-header {
+    align-items: flex-start;
+  }
+  .awa-header p {
+    max-width: 235px;
+    line-height: 1.5;
+  }
+  .awa-header-stats strong {
+    font-size: 19px;
+  }
+  .awa-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .awa-summary > div + div {
+    border-left: 0;
+  }
+  .awa-summary > div:nth-child(even) {
+    border-left: 1px solid var(--line);
+  }
+  .awa-summary > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .awa-target {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .awa-lap-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .awa-target > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .awa-target > small:last-child {
+    grid-column: 1 / -1;
+  }
+  .awa-chart {
+    height: 260px;
+  }
+  .awa-cut {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  .awa-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .awa-table,
+  .awa-table tbody {
+    display: block;
+  }
+  .awa-table tbody > tr:not(:has(.awa-editor-cell)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 10px;
+    border-top: 1px solid var(--line);
+    padding: 8px 0;
+  }
+  .awa-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    border: 0;
+    padding: 5px 3px;
+    white-space: normal;
+  }
+  .awa-table td[data-label]::before {
+    color: var(--muted);
+    content: attr(data-label);
+    font-size: 8px;
+  }
+  .awa-table .awa-action-cell {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .awa-table .awa-editor-cell {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 8px 0;
+  }
+  .awa-range-editor {
+    align-items: stretch;
+  }
+}
+.coach-advanced-prescription > summary {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+}
+.coach-advanced-prescription[open] > summary {
+  margin-bottom: 12px;
+}
+.workout-feed-analysis {
+  padding: 16px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.awa-graph-options {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.awa-graph-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.awa-graph-options input {
+  accent-color: #779b37;
+}
+.awa-graph-options small {
+  font-size: 10px;
+}

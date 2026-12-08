@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.db
+*.db-*
+*.tsbuildinfo
+coverage/
+.coachpulse-key*
+test-results/
