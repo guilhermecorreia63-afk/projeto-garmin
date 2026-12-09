@@ -1,10 +1,27 @@
 import { cookies } from "next/headers";
 import { stravaAuthorizeUrl } from "../../../../../lib/providers/strava";
 import { ensureAthletes, getAthlete } from "../../../../../lib/db";
+import {
+  coachAuthConfigured,
+  coachRequestAuthorized,
+} from "../../../../../lib/coach-auth";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  if (
+    process.env.VERCEL &&
+    (!coachAuthConfigured() || !coachRequestAuthorized(request))
+  )
+    return Response.json(
+      { error: "Entre com a conta do treinador antes de conectar o Strava." },
+      { status: 401 },
+    );
+  if (
+    process.env.VERCEL &&
+    request.headers.get("sec-fetch-site") === "cross-site"
+  )
+    return Response.json({ error: "Origem não autorizada." }, { status: 403 });
   try {
     const athleteId = new URL(request.url).searchParams.get("athleteId") || "";
     await ensureAthletes();

@@ -19,6 +19,7 @@ import {
   Footprints,
   Heart,
   LayoutDashboard,
+  LogOut,
   Menu,
   Moon,
   RefreshCw,
@@ -798,8 +799,10 @@ function CoachRoster({
 
 export default function Dashboard({
   initialData,
+  coachLogoutEnabled = false,
 }: {
   initialData: DashboardData;
+  coachLogoutEnabled?: boolean;
 }) {
   const [data, setData] = useState(initialData);
   const [tab, setTab] = useState<Tab>("profile");
@@ -1017,6 +1020,18 @@ export default function Dashboard({
               <RefreshCw size={15} className={syncing ? "spin" : ""} />
               {syncing ? "Sincronizando" : "Sincronizar Garmin"}
             </Button>
+            {coachLogoutEnabled && (
+              <button
+                className="coach-logout-button"
+                onClick={async () => {
+                  await fetch("/api/auth/logout", { method: "POST" });
+                  window.location.replace("/login");
+                }}
+              >
+                <LogOut size={15} />
+                Sair
+              </button>
+            )}
           </div>
         </header>
         <div className="page-content">

@@ -1,22 +1,42 @@
 import Dashboard from "@/components/dashboard";
 import { getDashboard } from "@/lib/dashboard";
+import { cookies } from "next/headers";
+import {
+  coachAuthConfigured,
+  coachCookieName,
+  verifyCoachSession,
+} from "@/lib/coach-auth";
+import CoachLogin from "@/components/coach-login";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export default async function Home() {
-  if (process.env.VERCEL)
-    return (
-      <main style={{ padding: 48 }}>
-        Piloto local protegido. Configure autenticacao de treinadores antes de
-        publicar dados pessoais na Vercel.
-      </main>
-    );
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  if (process.env.VERCEL) {
+    const query = await searchParams;
+    const token = (await cookies()).get(coachCookieName)?.value;
+    if (!verifyCoachSession(token))
+      return (
+        <CoachLogin
+          returnTo={query.tab === "coach" ? "/coach" : "/"}
+          configured={coachAuthConfigured()}
+        />
+      );
+  }
   try {
-    return <Dashboard initialData={await getDashboard()} />;
+    return (
+      <Dashboard
+        initialData={await getDashboard()}
+        coachLogoutEnabled={Boolean(process.env.VERCEL)}
+      />
+    );
   } catch {
     return (
       <main style={{ padding: 48 }}>
-        Banco indisponivel. Verifique TURSO_DATABASE_URL e TURSO_AUTH_TOKEN no
-        arquivo .env.local e reinicie o servidor.
+        Banco indisponível. Configure a URL e o token do Turso e
+        ENCRYPTION_SECRET no ambiente do servidor.
       </main>
     );
   }

@@ -807,3 +807,123 @@
   background: #1e2b26;
   color: #d7e2d0;
 }
+.coach-login-page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px;
+  background: #f3f5f1;
+  color: #20302b;
+}
+.coach-login-brand {
+  position: absolute;
+  top: 24px;
+  left: 28px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #12332e;
+  font-size: 17px;
+  font-weight: 800;
+}
+.coach-login-brand > svg {
+  padding: 7px;
+  border-radius: 9px;
+  background: #b8eb45;
+}
+.coach-login-brand span {
+  color: #8aaa35;
+}
+.coach-login-card {
+  display: grid;
+  gap: 12px;
+  width: min(430px, 100%);
+  border: 1px solid #e1e7dc;
+  border-radius: 18px;
+  padding: clamp(22px, 6vw, 34px);
+  background: #fff;
+  box-shadow: 0 18px 55px #20302b12;
+}
+.coach-login-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 11px;
+  background: #edf6dc;
+  color: #618334;
+}
+.coach-login-card > span {
+  color: #7d9255;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.coach-login-card h1 {
+  margin: 0;
+  color: #20302b;
+  font-size: 24px;
+}
+.coach-login-card > p {
+  margin: 0;
+  color: #697568;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.coach-login-card form {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.coach-login-card label {
+  color: #43503e;
+  font-size: 10px;
+  font-weight: 700;
+}
+.coach-login-card input {
+  width: 100%;
+  border: 1px solid #dce4d4;
+  border-radius: 8px;
+  padding: 11px;
+  color: #263321;
+  font: inherit;
+  font-size: 12px;
+}
+.coach-login-card form button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: #b9ed48;
+  color: #243321;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.coach-login-card form button:disabled {
+  opacity: 0.55;
+}
+.coach-login-card > small {
+  color: #84917a;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.coach-login-error {
+  margin: 0 !important;
+  border-radius: 7px;
+  padding: 8px;
+  background: #fff1e9;
+  color: #8a4c31 !important;
+  font-size: 10px !important;
+}
+.coach-logout-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10px;
+  cursor: pointer;
+}

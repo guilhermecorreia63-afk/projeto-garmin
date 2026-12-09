@@ -1,4 +1,10 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import {
+  coachAuthConfigured,
+  coachCookieName,
+  verifyCoachSession,
+} from "@/lib/coach-auth";
 import AthleteConsultation from "@/components/athlete-consultation";
 import { consultationData } from "@/lib/management-service";
 import { ApiError } from "@/lib/api-utils";
@@ -9,8 +15,19 @@ export default async function AthletePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  if (process.env.VERCEL) notFound();
   const { id } = await params;
+  if (process.env.VERCEL) {
+    const session = (await cookies()).get(coachCookieName)?.value;
+    if (!coachAuthConfigured())
+      return (
+        <main>
+          Configure COACH_ACCESS_PASSWORD e COACH_SESSION_SECRET no ambiente da
+          Vercel.
+        </main>
+      );
+    if (!verifyCoachSession(session))
+      redirect(`/login?returnTo=${encodeURIComponent(`/alunos/${id}`)}`);
+  }
   try {
     const record = await consultationData(id);
     return <AthleteConsultation initialData={record} />;

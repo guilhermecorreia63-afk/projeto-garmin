@@ -19,6 +19,7 @@ const server = spawn(process.execPath, ["-e", source], {
   cwd: temporary,
   env: {
     ...process.env,
+    VERCEL: "",
     NODE_ENV: "production",
     TURSO_DATABASE_URL: `file:${join(temporary, "test.db").replace(/\\/g, "/")}`,
     GARMIN_PERSONAL_API_KEY: "",
@@ -30,6 +31,10 @@ let browser;
 let seedDb;
 try {
   const port = await new Promise((resolvePort, reject) => {
+    let errorOutput = "";
+    const diagnostic = () => errorOutput.slice(-2000)
+      .replace(/\b(?:TURSO_AUTH_TOKEN|COACH_SESSION_SECRET|COACH_ACCESS_PASSWORD|ENCRYPTION_SECRET|GARMIN_PERSONAL_API_KEY)\b[^\s]*/gi,"[secret redacted]")
+      .replace(/(?:libsql|https?):\/\/[^\s]+/gi,"[database URL redacted]");
     const timeout = setTimeout(
       () =>
         reject(
@@ -48,9 +53,10 @@ try {
         resolvePort(match[1]);
       }
     });
+    server.stderr.on("data",chunk=>{errorOutput+=chunk.toString();});
     server.once("exit", () => {
       clearTimeout(timeout);
-      reject(new Error("Servidor de teste terminou antes de iniciar."));
+      reject(new Error(`Servidor de teste terminou antes de iniciar. ${diagnostic()}`));
     });
   });
   const base = `http://localhost:${port}`;
