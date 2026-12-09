@@ -20,14 +20,12 @@ const activityStore = vi.hoisted(() => ({
 }));
 vi.mock("../src/lib/activity-store", () => activityStore);
 vi.mock("../src/lib/garmin/workout-sync", () => ({
-  refreshGarminWorkout: vi
-    .fn()
-    .mockResolvedValue({
-      ok: true,
-      cached: false,
-      targetSteps: 0,
-      lapCount: 0,
-    }),
+  refreshGarminWorkout: vi.fn().mockResolvedValue({
+    ok: true,
+    cached: false,
+    targetSteps: 0,
+    lapCount: 0,
+  }),
 }));
 const athletes = vi.hoisted(() => ({
   ensureAthletes: vi.fn(),
@@ -116,6 +114,34 @@ describe("sincronizacao com cache e persistencia", () => {
       ),
     ).toBe(true);
     expect(db.releaseSyncLock).toHaveBeenCalledTimes(1);
+  });
+  it("preserva cache ao falhar parsing e identifica categoria sem registrar payload privado", async () => {
+    const previous = await db.readSnapshot("guilherme");
+    previous.athlete.activities = [
+      garminActivity({ activityId: "preserved-activity" }),
+    ];
+    db.readSnapshot.mockResolvedValueOnce(previous);
+    client.garminGet.mockImplementation(async (path: string) =>
+      path.startsWith("/activitylist-service/")
+        ? [
+            {
+              activityId: 2,
+              startTimeGMT: "invalid-date",
+              activityType: { typeKey: "running" },
+            },
+          ]
+        : path.includes("usersummary")
+          ? { restingHeartRate: 50 }
+          : { sleepTimeSeconds: 25000 },
+    );
+    const result = await synchronize();
+    expect(result.warnings).toContain(
+      "Atividades Garmin não atualizadas (dados de atividade inválidos); histórico anterior preservado.",
+    );
+    expect(db.saveSnapshot.mock.calls.at(-1)?.[0].athlete.activities).toEqual(
+      previous.athlete.activities,
+    );
+    expect(JSON.stringify(result)).not.toMatch(/invalid-date|activityId/);
   });
   it("nao substitui cache em falha de autorizacao ou rate limit", async () => {
     client.garminGet.mockRejectedValue(

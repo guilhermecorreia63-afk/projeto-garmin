@@ -34,7 +34,7 @@ export async function synchronize(athleteId = "guilherme") {
       400,
       "Cadastre a chave Garmin pela ficha do aluno e clique em sincronizar.",
     );
-  const garminClient=createGarminClient(key);
+  const garminClient = createGarminClient(key);
   const { get: garminGet } = garminClient;
   if (!(await acquireSyncLock(athleteId)))
     throw new GarminError(409, "Uma sincronizacao ja esta em andamento.");
@@ -121,7 +121,17 @@ export async function synchronize(athleteId = "guilherme") {
         [401, 403, 429].includes(error.status)
       )
         throw error;
-      errors.push("Atividades nao atualizadas; historico anterior preservado.");
+      const reason =
+        error instanceof GarminError
+          ? `HTTP ${error.status}`
+          : error instanceof z.ZodError
+            ? "resposta fora do schema"
+            : error instanceof TypeError
+              ? "falha de rede"
+              : "dados de atividade inválidos";
+      errors.push(
+        `Atividades Garmin não atualizadas (${reason}); histórico anterior preservado.`,
+      );
     }
     const health = new Map(before.athlete.health.map((h) => [h.date, h]));
     for (let d = 0; d < 14 && Date.now() < deadline; d++) {
@@ -199,7 +209,12 @@ export async function synchronize(athleteId = "guilherme") {
       ) {
         details++;
         try {
-            await refreshGarminWorkout(athleteId, imported.activityId, garminGet,garminClient.downloadOriginal);
+          await refreshGarminWorkout(
+            athleteId,
+            imported.activityId,
+            garminGet,
+            garminClient.downloadOriginal,
+          );
         } catch (error) {
           if (
             error instanceof GarminError &&
