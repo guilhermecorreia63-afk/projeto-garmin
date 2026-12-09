@@ -29,6 +29,7 @@ export function database() {
   if (!client) {
     const url =
       process.env.TURSO_DATABASE_URL ||
+      process.env.TURSO_URL ||
       process.env.CORREIOS_TURSO_URL ||
       "file:coachpulse.db";
     if (process.env.VERCEL && url.startsWith("file:"))
@@ -37,6 +38,7 @@ export function database() {
       url,
       authToken:
         process.env.TURSO_AUTH_TOKEN ||
+        process.env.TURSO_TOKEN ||
         process.env.CORREIOS_TURSO_TOKEN ||
         undefined,
     });
@@ -317,15 +319,16 @@ async function bootstrapAthletes(): Promise<void> {
   });
   const garminKey =
     process.env.GARMIN_PERSONAL_API_KEY || process.env.garmin_token;
-  if (garminKey)
+  if (garminKey) {
     statements.push({
       sql: "UPDATE athletes SET garmin_api_key_encrypted=?,key_last4=?,updated_at=? WHERE id='guilherme' AND garmin_api_key_encrypted IS NULL AND NOT EXISTS (SELECT 1 FROM app_migrations WHERE key='personal-api-key-import-v1')",
       args: [encryptApiKey(garminKey), garminKey.slice(-4), now()],
     });
-  statements.push({
-    sql: "INSERT INTO app_migrations (key,completed_at) VALUES ('personal-api-key-import-v1',?) ON CONFLICT(key) DO NOTHING",
-    args: [now()],
-  });
+    statements.push({
+      sql: "INSERT INTO app_migrations (key,completed_at) VALUES ('personal-api-key-import-v1',?) ON CONFLICT(key) DO NOTHING",
+      args: [now()],
+    });
+  }
   for (const [i, a] of demoAthletes().entries()) {
     const input = {
       ...defaultInput(a.coverageStart ?? undefined),
@@ -417,10 +420,23 @@ export async function updateAthlete(
     id,
   ];
   if (input.clearApiKey) {
-    await database().execute({
-      sql: "UPDATE athletes SET nome=?,email=?,telefone_whatsapp=?,nivel=?,dias_treino_prescritos=?,prova_alvo_nome=?,prova_alvo_data=?,prova_alvo_distancia_km=?,prova_alvo_pace_objetivo=?,notas_coach=?,garmin_api_key_encrypted=NULL,key_last4=NULL,updated_at=? WHERE id=?",
-      args: fields,
-    });
+    await database().batch(
+      [
+        {
+          sql: "UPDATE athletes SET nome=?,email=?,telefone_whatsapp=?,nivel=?,dias_treino_prescritos=?,prova_alvo_nome=?,prova_alvo_data=?,prova_alvo_distancia_km=?,prova_alvo_pace_objetivo=?,notas_coach=?,garmin_api_key_encrypted=NULL,key_last4=NULL,updated_at=? WHERE id=?",
+          args: fields,
+        },
+        ...(id === "guilherme"
+          ? [
+              {
+                sql: "INSERT INTO app_migrations (key,completed_at) VALUES ('personal-api-key-import-v1',?) ON CONFLICT(key) DO NOTHING",
+                args: [now()],
+              },
+            ]
+          : []),
+      ],
+      "write",
+    );
   } else if (input.apiKey !== undefined) {
     await database().execute({
       sql: "UPDATE athletes SET nome=?,email=?,telefone_whatsapp=?,nivel=?,dias_treino_prescritos=?,prova_alvo_nome=?,prova_alvo_data=?,prova_alvo_distancia_km=?,prova_alvo_pace_objetivo=?,notas_coach=?,garmin_api_key_encrypted=?,key_last4=?,updated_at=? WHERE id=?",

@@ -47,4 +47,18 @@ describe("diagnosticos sem segredos do banco", () => {
       ),
     ).toBe("ENCRYPTION_KEY_MISMATCH");
   });
+  it("reconhece TURSO_URL e TURSO_TOKEN sem incluir os valores", () => {
+    vi.stubEnv("TURSO_DATABASE_URL", "");
+    vi.stubEnv("CORREIOS_TURSO_URL", "");
+    vi.stubEnv("TURSO_URL", "libsql://hidden.example");
+    vi.stubEnv("CORREIOS_TURSO_TOKEN", "");
+    vi.stubEnv("TURSO_AUTH_TOKEN", "");
+    vi.stubEnv("TURSO_TOKEN", "synthetic-token");
+    expect(runtimeDatabaseConfiguration()).toMatchObject({
+      databaseKind: "remote",
+      urlVariable: "TURSO_URL",
+      authTokenConfigured: true,
+      authTokenVariable: "TURSO_TOKEN",
+    });
+  });
 });

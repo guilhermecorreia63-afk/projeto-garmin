@@ -29,7 +29,10 @@ function encryptionKey(secret?: string): Buffer {
     // Scrypt transforma a senha/segredo configurado em uma chave AES de 256 bits.
     return scryptSync(configured, "coachpulse:garmin-api-key:v1", 32);
   }
-  const url = process.env.TURSO_DATABASE_URL || process.env.CORREIOS_TURSO_URL;
+  const url =
+    process.env.TURSO_DATABASE_URL ||
+    process.env.TURSO_URL ||
+    process.env.CORREIOS_TURSO_URL;
   const local =
     !process.env.VERCEL &&
     process.env.NODE_ENV !== "production" &&

@@ -6,8 +6,9 @@ type SafeError = Error & {
 };
 export function runtimeDatabaseConfiguration() {
   const primary = process.env.TURSO_DATABASE_URL,
+    alias = process.env.TURSO_URL,
     legacy = process.env.CORREIOS_TURSO_URL,
-    url = primary || legacy || "";
+    url = primary || alias || legacy || "";
   return {
     databaseUrlConfigured: !!url,
     databaseKind: !url
@@ -17,17 +18,23 @@ export function runtimeDatabaseConfiguration() {
         : "local-file",
     urlVariable: primary
       ? "TURSO_DATABASE_URL"
-      : legacy
-        ? "CORREIOS_TURSO_URL"
-        : "missing",
+      : alias
+        ? "TURSO_URL"
+        : legacy
+          ? "CORREIOS_TURSO_URL"
+          : "missing",
     authTokenConfigured: !!(
-      process.env.TURSO_AUTH_TOKEN || process.env.CORREIOS_TURSO_TOKEN
+      process.env.TURSO_AUTH_TOKEN ||
+      process.env.TURSO_TOKEN ||
+      process.env.CORREIOS_TURSO_TOKEN
     ),
     authTokenVariable: process.env.TURSO_AUTH_TOKEN
       ? "TURSO_AUTH_TOKEN"
-      : process.env.CORREIOS_TURSO_TOKEN
-        ? "CORREIOS_TURSO_TOKEN"
-        : "missing",
+      : process.env.TURSO_TOKEN
+        ? "TURSO_TOKEN"
+        : process.env.CORREIOS_TURSO_TOKEN
+          ? "CORREIOS_TURSO_TOKEN"
+          : "missing",
     encryptionSecretConfigured: !!process.env.ENCRYPTION_SECRET,
     encryptionSecretLengthValid:
       !!process.env.ENCRYPTION_SECRET &&
