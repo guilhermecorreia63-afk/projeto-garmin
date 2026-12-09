@@ -59,6 +59,7 @@ import { attendance, whatsappLink } from "@/lib/attendance";
 import type { AthleteProfile } from "@/lib/management-types";
 import CoachTrainingConsole from "./coach-training";
 import GoalManager from "./goal-manager";
+import CoachNotifications from "./coach-notifications";
 import WorkoutAnalysisLoader from "./workout-analysis-loader";
 
 type Tab = "profile" | "coach" | "outlook";
@@ -150,67 +151,84 @@ function EmptyChart({ message }: { message: string }) {
 
 function HealthCards({ health }: { health: Health[] }) {
   const today = dayKey(new Date());
-  const latest = [...health]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .find((row) => row.date === today);
+  const ordered = [...health].sort((a, b) => b.date.localeCompare(a.date));
+  const latest = (field: keyof Health) =>
+    ordered.find((row) => row[field] !== null && row[field] !== undefined);
+  const rhr = latest("rhr"),
+    battery = latest("batteryNow") ?? latest("batteryWake"),
+    sleep = latest("sleepSeconds") ?? latest("sleepScore"),
+    score = latest("sleepScore"),
+    steps = latest("steps"),
+    stress = latest("stress");
+  const measured = (row: Health | undefined) =>
+    row
+      ? `${row.date === today ? "Hoje" : "Dados de " + dateLabel(row.date)}`
+      : undefined;
   const rhrDelta =
-    latest?.rhr != null && latest.rhr7 != null
-      ? latest.rhr - latest.rhr7
-      : null;
+    rhr?.rhr != null && rhr.rhr7 != null ? rhr.rhr - rhr.rhr7 : null;
   const cards = [
     {
       title: "FC repouso",
-      value: latest?.rhr,
+      value: rhr?.rhr,
       unit: "bpm",
-      delta:
-        latest?.rhr7 != null
-          ? `Média 7 dias: ${number(latest.rhr7)} bpm${rhrDelta == null ? "" : ` · ${rhrDelta > 0 ? "+" : ""}${number(rhrDelta)} vs. média`}`
-          : undefined,
+      delta: rhr
+        ? `${measured(rhr)}${rhr.rhr7 != null ? ` · média 7 d ${number(rhr.rhr7)}${rhrDelta == null ? "" : ` (${rhrDelta > 0 ? "+" : ""}${number(rhrDelta)})`}` : ""}`
+        : undefined,
       icon: Heart,
       color: "coral",
     },
     {
       title: "Body Battery",
-      value: latest?.batteryWake,
+      value: battery?.batteryNow ?? battery?.batteryWake,
       unit: " pts / 100",
-      delta:
-        latest?.batteryNow != null
-          ? `${number(latest.batteryNow)} agora`
-          : undefined,
+      delta: battery
+        ? `${measured(battery)}${battery.batteryWake != null ? ` · ao acordar ${number(battery.batteryWake)}` : ""}${battery.batteryCharged != null ? ` · +${number(battery.batteryCharged)} carregada` : ""}${battery.batteryDrained != null ? ` · −${number(battery.batteryDrained)} usada` : ""}`
+        : undefined,
       icon: Battery,
       color: "violet",
     },
     {
       title: "Sono",
       value:
-        latest?.sleepSeconds != null
-          ? (latest.sleepSeconds / 3600).toLocaleString("pt-BR", {
+        sleep?.sleepSeconds != null
+          ? (sleep.sleepSeconds / 3600).toLocaleString("pt-BR", {
               maximumFractionDigits: 1,
             })
           : null,
       unit: "h",
-      delta: latest ? `Sono de ${dateLabel(latest.date)}` : undefined,
+      delta: sleep
+        ? `${measured(sleep)} · Profundo ${sleep.deep == null ? "—" : (sleep.deep / 3600).toFixed(1) + " h"} · REM ${sleep.rem == null ? "—" : (sleep.rem / 3600).toFixed(1) + " h"}`
+        : undefined,
       icon: Moon,
       color: "blue",
     },
     {
       title: "Sleep Score",
-      value: latest?.sleepScore,
+      value: score?.sleepScore,
       unit: "/100",
-      delta: latest ? `Sono de ${dateLabel(latest.date)}` : undefined,
+      delta: score ? measured(score) : undefined,
       icon: Sparkles,
       color: "violet",
     },
     {
       title: "Passos",
-      value: latest?.steps,
+      value: steps?.steps,
       unit: "",
-      delta:
-        latest?.stress != null
-          ? `Estresse ${number(latest.stress)}`
-          : undefined,
+      delta: steps
+        ? `${measured(steps)}${steps.dailyStepGoal != null ? ` · meta ${number(steps.dailyStepGoal)}` : ""}${steps.activeSeconds != null ? ` · ${number(steps.activeSeconds / 60)} min ativos` : ""}${steps.activeCalories != null ? ` · ${number(steps.activeCalories)} kcal` : ""}`
+        : undefined,
       icon: Footprints,
       color: "lime",
+    },
+    {
+      title: "Estresse",
+      value: stress?.stress,
+      unit: "/100",
+      delta: stress
+        ? `${measured(stress)}${stress.maxStress != null ? ` · pico ${number(stress.maxStress)}` : ""}`
+        : undefined,
+      icon: ActivityIcon,
+      color: "orange",
     },
   ];
   return (
@@ -1440,6 +1458,7 @@ export default function Dashboard({
               {tab === "coach" && (
                 <>
                   <AthleteManager onChanged={() => void refreshData()} />
+                  <CoachNotifications />
                   <GoalManager />
                   <CoachTrainingConsole />
                   <CoachRoster

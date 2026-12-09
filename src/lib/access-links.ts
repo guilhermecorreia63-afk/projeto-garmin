@@ -95,7 +95,12 @@ export async function resolveAthleteAccess(token: string) {
     return null;
   const scopes = new Set(JSON.parse(String(link.scopes)) as string[]);
   const athleteId = String(link.athlete_id);
-  return { athleteId, scopes, expiresAt: String(link.expires_at) };
+  return {
+    athleteId,
+    scopes,
+    expiresAt: String(link.expires_at),
+    linkId: String(link.id),
+  };
 }
 
 export async function athleteWorkoutAnalysis(
@@ -121,9 +126,24 @@ export async function athleteSessionWorkoutAnalysis(
 export async function athleteView(token: string) {
   const access = await resolveAthleteAccess(token);
   if (!access) return null;
-  const { athleteId, scopes } = access;
+  return buildAthleteView(access.athleteId, access.scopes, false);
+}
+
+export async function athleteAccountView(athleteId: string) {
+  return buildAthleteView(
+    athleteId,
+    new Set(["profile", "activities", "health", "goals", "messages"]),
+    true,
+  );
+}
+
+async function buildAthleteView(
+  athleteId: string,
+  scopes: Set<string>,
+  account = false,
+) {
   const profile = await database().execute({
-    sql: "SELECT nome,nivel,prova_alvo_nome,prova_alvo_data FROM athletes WHERE id=?",
+    sql: "SELECT nome,nivel,prova_alvo_nome,prova_alvo_data,prova_alvo_distancia_km,prova_alvo_pace_objetivo,garmin_api_key_encrypted,key_last4 FROM athletes WHERE id=? AND demo=0",
     args: [athleteId],
   });
   if (!profile.rows[0]) return null;
@@ -186,6 +206,8 @@ export async function athleteView(token: string) {
       goals: scopes.has("goals"),
       messages: scopes.has("messages"),
       health: scopes.has("health"),
+      raceWrite: account,
+      garminWrite: account,
     },
     athlete: scopes.has("profile")
       ? {
@@ -196,6 +218,18 @@ export async function athleteView(token: string) {
             athlete.prova_alvo_data == null
               ? null
               : String(athlete.prova_alvo_data),
+          raceDistanceKm:
+            athlete.prova_alvo_distancia_km == null
+              ? null
+              : Number(athlete.prova_alvo_distancia_km),
+          racePace:
+            athlete.prova_alvo_pace_objetivo == null
+              ? null
+              : Number(athlete.prova_alvo_pace_objetivo),
+          garminConnected: athlete.garmin_api_key_encrypted !== null,
+          garminConnectionLabel: athlete.garmin_api_key_encrypted
+            ? `Conectado (••••${String(athlete.key_last4 || "")})`
+            : "Desconectado",
         }
       : null,
     activities: scopes.has("activities")
@@ -240,10 +274,7 @@ export async function athleteView(token: string) {
       : [],
     sessions: scopes.has("activities") ? sharedSessions : [],
     health: scopes.has("health")
-      ? snapshot.athlete.health.map(({ date, sleepScore }) => ({
-          date,
-          sleepScore,
-        }))
+      ? snapshot.athlete.health.map((row) => ({ ...row }))
       : [],
     goals: scopes.has("goals")
       ? sharedGoals.map((progress) => ({

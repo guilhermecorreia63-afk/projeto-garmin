@@ -96,10 +96,6 @@ try {
   await form.getByLabel("WhatsApp", { exact: true }).fill("+55 11 99999-1234");
   await page
     .getByRole("dialog")
-    .getByLabel("Chave de conexão", { exact: true })
-    .fill("synthetic-browser-garmin-key-1234");
-  await page
-    .getByRole("dialog")
     .getByLabel("Nome da prova", { exact: true })
     .fill("Prova de Apresentação");
   await form.getByLabel("Data", { exact: true }).fill("2027-04-25");
@@ -117,7 +113,7 @@ try {
   const list = await (await context.request.get(`${base}/api/athletes`)).json();
   const profile = list.athletes.find((a) => a.name === "Aluno Piloto E2E");
   assert.ok(profile);
-  assert.equal(profile.connectionLabel, "Conectado (••••1234)");
+  assert.equal(profile.connectionLabel, "Desconectado");
   assert.ok(!JSON.stringify(list).includes("synthetic-browser-garmin-key"));
   await page.goto(`${base}/alunos/${profile.id}`, { waitUntil: "networkidle" });
   await expect(
@@ -286,19 +282,29 @@ try {
     ),
   );
   await page.goto(shareUrl, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  await page.getByLabel("Usuário", { exact: true }).fill("aluno.piloto");
   await page
-    .getByLabel("Código de acesso", { exact: true })
+    .getByLabel("Código individual do treinador", { exact: true })
     .fill("x".repeat(43));
   await page
-    .getByRole("button", { name: "Acessar meu perfil", exact: true })
+    .getByLabel("Senha", { exact: true })
+    .fill("senha-de-teste-segura-2026");
+  await page
+    .getByLabel("Confirme a senha", { exact: true })
+    .fill("senha-de-teste-segura-2026");
+  await page
+    .getByRole("button", { name: "Criar minha conta", exact: true })
     .click();
   await expect(page.locator(".athlete-access-error")).toContainText(
-    "Código inválido",
+    "Código de convite inválido",
   );
   await expect(page).toHaveURL(shareUrl);
-  await page.getByLabel("Código de acesso", { exact: true }).fill(accessCode);
   await page
-    .getByRole("button", { name: "Acessar meu perfil", exact: true })
+    .getByLabel("Código individual do treinador", { exact: true })
+    .fill(accessCode);
+  await page
+    .getByRole("button", { name: "Criar minha conta", exact: true })
     .click();
   await expect(page.getByRole("heading", { name: /Olá, Aluno/ })).toBeVisible();
   for (const tab of [
@@ -486,6 +492,49 @@ try {
   await expect(
     page.getByRole("heading", { name: "Desafios em andamento", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sair do perfil", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Meu perfil", exact: true }).click();
+  const selfProbe = await context.request.post(`${base}/api/athlete/me/race`, {
+    headers: { Origin: base },
+    data: {},
+  });
+  assert.equal(
+    selfProbe.status(),
+    400,
+    "A sessão do atleta deve autorizar apenas a própria rota de prova.",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Conexão Garmin", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Personal API Key", { exact: true })
+    .fill("synthetic-browser-personal-api-key-never-real-1234");
+  await page
+    .getByRole("button", { name: "Conectar minha Garmin", exact: true })
+    .click();
+  await expect(page.getByRole('status').filter({hasText:/Conectado \(••••1234\)/})).toBeVisible();
+  await page
+    .getByRole("button", { name: "Atualizar prova", exact: true })
+    .click();
+  await page
+    .getByLabel("Nome da prova", { exact: true })
+    .fill("Corrida escolhida pelo atleta");
+  await page.getByLabel("Data", { exact: true }).fill(goalStart);
+  await page.getByLabel("Distância em km", { exact: true }).fill("10");
+  await page
+    .getByLabel("Pace-alvo opcional (m:ss/km)", { exact: true })
+    .fill("5:30");
+  await page
+    .getByRole("button", { name: /Salvar prova e avisar treinador/ })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: /treinador recebeu uma notificação/ }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Desafios", exact: true }).click();
   await expect(page.getByText("Desafio 20 km", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("progressbar", { name: "Progresso da meta Desafio 20 km" }),
@@ -570,9 +619,7 @@ try {
   await page
     .getByRole("button", { name: "Sair do perfil", exact: true })
     .click();
-  await expect(
-    page.getByLabel("Código de acesso", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByLabel("Usuário", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
   assert.equal(
     await page.evaluate(
@@ -582,6 +629,14 @@ try {
     "Análise do atleta sem overflow no celular",
   );
   await page.goto(`${base}/?tab=coach`, { waitUntil: "networkidle" });
+  await expect(
+    page.getByRole("heading", { name: /Notificações do atleta/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Prova informada: Corrida escolhida pelo atleta", {
+      exact: true,
+    }),
+  ).toBeVisible();
   await page
     .getByLabel("Atleta da sessão", { exact: true })
     .selectOption(profile.id);

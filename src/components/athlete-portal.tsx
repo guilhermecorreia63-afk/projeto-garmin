@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import {
   Activity,
   CalendarDays,
@@ -20,12 +20,18 @@ import WorkoutAnalysisLoader from "./workout-analysis-loader";
 import GoalProgressChart from "./goal-progress-chart";
 import type { SharedGoalProgress } from "@/lib/goals";
 import AthleteEvolutionChart from "./athlete-evolution-chart";
+import AthleteRecovery from "./athlete-recovery";
+import type { AthleteHealth } from "./athlete-recovery";
 type Props = {
   athlete: {
     name: string;
     level: string;
     raceName: string;
     raceDate: string | null;
+    raceDistanceKm?: number | null;
+    racePace?: number | null;
+    garminConnected?: boolean;
+    garminConnectionLabel?: string;
   } | null;
   activities: {
     id: string;
@@ -55,7 +61,7 @@ type Props = {
     blocks: unknown[];
     comparison: SessionAnalysis | null;
   }[];
-  health: { date: string; sleepScore: number | null }[];
+  health: AthleteHealth[];
   goals?: SharedGoalProgress[];
   feedback?: {
     id: string;
@@ -70,6 +76,8 @@ type Props = {
     goals: boolean;
     messages: boolean;
     health: boolean;
+    raceWrite?: boolean;
+    garminWrite?: boolean;
   };
   lastSync?: string | null;
 };
@@ -77,23 +85,152 @@ export default function AthletePortal({
   data,
   accessLinkToken,
   sessionBased = false,
+  accountBased = false,
 }: {
   data: Props;
   accessLinkToken?: string;
   sessionBased?: boolean;
+  accountBased?: boolean;
 }) {
   const [detail, setDetail] = useState<string | null>(null);
   const [trainingFilter, setTrainingFilter] = useState<
     "all" | "run" | "strength" | "swim" | "ride"
   >("all");
   const [isPending, startTransition] = useTransition();
+  const [raceEditing, setRaceEditing] = useState(false),
+    [raceSaving, setRaceSaving] = useState(false),
+    [raceNotice, setRaceNotice] = useState("");
+  const [raceName, setRaceName] = useState(data.athlete?.raceName || ""),
+    [raceDate, setRaceDate] = useState(data.athlete?.raceDate || ""),
+    [raceDistance, setRaceDistance] = useState(
+      data.athlete?.raceDistanceKm?.toString() || "",
+    ),
+    [racePace, setRacePace] = useState(
+      data.athlete?.racePace == null
+        ? ""
+        : `${Math.floor(data.athlete.racePace)}:${String(Math.round((data.athlete.racePace % 1) * 60)).padStart(2, "0")}`,
+    );
+  const [garminKey, setGarminKey] = useState(""),
+    [garminNotice, setGarminNotice] = useState(""),
+    [garminBusy, setGarminBusy] = useState(false),
+    [editingGarminKey, setEditingGarminKey] = useState(false);
   const [tab, setTab] = useState<
-    "overview" | "training" | "evolution" | "goals" | "feedback"
+    "overview" | "training" | "evolution" | "recovery" | "goals" | "feedback"
   >("overview");
   const router = useRouter();
+  useEffect(() => {
+    setRaceName(data.athlete?.raceName || "");
+    setRaceDate(data.athlete?.raceDate || "");
+    setRaceDistance(data.athlete?.raceDistanceKm?.toString() || "");
+    setRacePace(
+      data.athlete?.racePace == null
+        ? ""
+        : `${Math.floor(data.athlete.racePace)}:${String(Math.round((data.athlete.racePace % 1) * 60)).padStart(2, "0")}`,
+    );
+  }, [
+    data.athlete?.raceName,
+    data.athlete?.raceDate,
+    data.athlete?.raceDistanceKm,
+    data.athlete?.racePace,
+  ]);
+  const latestSleep = [...data.health]
+    .filter((row) => row.sleepScore !== null)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const latestBattery = [...data.health]
+    .filter((row) => row.batteryNow !== null || row.batteryWake !== null)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
   async function logout() {
-    await fetch("/api/athlete-access/session", { method: "DELETE" });
+    await fetch(
+      accountBased ? "/api/athlete-auth/logout" : "/api/athlete-access/session",
+      { method: accountBased ? "POST" : "DELETE" },
+    );
     router.refresh();
+  }
+  async function saveRace(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setRaceSaving(true);
+    setRaceNotice("");
+    try {
+      const match = /^(\d{1,2}):([0-5]\d)$/.exec(racePace);
+      const paceMinPerKm = match
+        ? Number(match[1]) + Number(match[2]) / 60
+        : null;
+      const response = await fetch("/api/athlete/me/race", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: raceName.trim() || null,
+          date: raceDate || null,
+          distanceKm: raceDistance ? Number(raceDistance) : null,
+          paceMinPerKm,
+        }),
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok)
+        throw Error(result.error || "Não foi possível salvar a prova.");
+      setRaceEditing(false);
+      setRaceNotice(
+        result.coachNotified
+          ? "Prova atualizada. Seu treinador recebeu uma notificação."
+          : "Dados da prova atualizados.",
+      );
+      router.refresh();
+    } catch (error) {
+      setRaceNotice(
+        error instanceof Error ? error.message : "Falha ao atualizar a prova.",
+      );
+    } finally {
+      setRaceSaving(false);
+    }
+  }
+  async function saveGarmin(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setGarminBusy(true);
+    setGarminNotice("");
+    try {
+      const response = await fetch("/api/athlete/me/garmin-key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: garminKey }),
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok)
+        throw Error(result.error || "Não foi possível conectar a Garmin.");
+      setGarminKey("");
+      setEditingGarminKey(false);
+      setGarminNotice(
+        result.connectionLabel || "Chave salva com criptografia.",
+      );
+      router.refresh();
+    } catch (error) {
+      setGarminNotice(
+        error instanceof Error ? error.message : "Falha ao conectar.",
+      );
+    } finally {
+      setGarminBusy(false);
+    }
+  }
+  async function syncGarmin() {
+    setGarminBusy(true);
+    setGarminNotice("");
+    try {
+      const response = await fetch("/api/athlete/me/sync", { method: "POST" });
+      const result = await response.json();
+      if (!response.ok)
+        throw Error(result.error || "Sincronização indisponível.");
+      setGarminNotice(
+        `Garmin sincronizado: ${result.activities} atividades e ${result.healthDays} dias de saúde.`,
+      );
+      router.refresh();
+    } catch (error) {
+      setGarminNotice(
+        error instanceof Error ? error.message : "Falha ao sincronizar.",
+      );
+    } finally {
+      setGarminBusy(false);
+    }
   }
   return (
     <main className="athlete-portal">
@@ -124,9 +261,92 @@ export default function AthletePortal({
                 ? ` · ${new Date(`${data.athlete.raceDate}T12:00:00Z`).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" })}`
                 : ""}
             </span>
+            {data.capabilities?.raceWrite && (
+              <button type="button" onClick={() => setRaceEditing((v) => !v)}>
+                {raceEditing ? "Cancelar" : "Atualizar prova"}
+              </button>
+            )}
           </div>
         )}
+        {!data.athlete?.raceName && data.capabilities?.raceWrite && (
+          <button
+            className="athlete-race-add"
+            type="button"
+            onClick={() => setRaceEditing(true)}
+          >
+            Adicionar prova-alvo
+          </button>
+        )}
       </section>
+      {raceEditing && data.capabilities?.raceWrite && (
+        <section className="athlete-portal-section athlete-self-form">
+          <div className="athlete-section-title">
+            <div>
+              <span>MEU CALENDÁRIO</span>
+              <h2>Minha prova-alvo</h2>
+            </div>
+          </div>
+          <form onSubmit={saveRace}>
+            <label>
+              Nome da prova
+              <input
+                maxLength={120}
+                value={raceName}
+                onChange={(e) => setRaceName(e.target.value)}
+                placeholder="Maratona, meia maratona…"
+              />
+            </label>
+            <div>
+              <label>
+                Data
+                <input
+                  type="date"
+                  value={raceDate}
+                  onChange={(e) => setRaceDate(e.target.value)}
+                />
+              </label>
+              <label>
+                Distância em km
+                <input
+                  type="number"
+                  min="0.1"
+                  max="500"
+                  step="0.1"
+                  value={raceDistance}
+                  onChange={(e) => setRaceDistance(e.target.value)}
+                />
+              </label>
+            </div>
+            <label>
+              Pace-alvo opcional (m:ss/km)
+              <input
+                inputMode="numeric"
+                pattern="[0-9]{1,2}:[0-5][0-9]"
+                placeholder="5:30"
+                value={racePace}
+                onChange={(e) => setRacePace(e.target.value)}
+              />
+            </label>
+            <small>
+              Ao salvar, seu treinador será notificado para considerar a prova
+              no planejamento.
+            </small>
+            <button
+              disabled={
+                raceSaving ||
+                (!raceName && !raceDate && !raceDistance && !racePace)
+              }
+            >
+              {raceSaving ? "Salvando…" : "Salvar prova e avisar treinador"}
+            </button>
+          </form>
+        </section>
+      )}
+      {raceNotice && (
+        <p className="athlete-user-notice" role="status">
+          {raceNotice}
+        </p>
+      )}
       <nav
         className="athlete-tabs"
         role="tablist"
@@ -148,6 +368,16 @@ export default function AthletePortal({
           >
             <Activity size={15} />
             Treinos
+          </button>
+        )}
+        {data.capabilities?.health && (
+          <button
+            role="tab"
+            aria-selected={tab === "recovery"}
+            onClick={() => setTab("recovery")}
+          >
+            <Heart size={15} />
+            Recuperação
           </button>
         )}
         {data.capabilities?.activities && (
@@ -200,10 +430,24 @@ export default function AthletePortal({
         <article>
           <small>SONO RECENTE</small>
           <strong>
-            {data.health[0]?.sleepScore ?? "—"}
-            {data.health[0]?.sleepScore != null ? <i>/100</i> : ""}
+            {latestSleep?.sleepScore ?? "—"}
+            {latestSleep?.sleepScore != null ? <i>/100</i> : ""}
           </strong>
-          <span>{data.health[0]?.date || "Ainda sem registro"}</span>
+          <span>{latestSleep?.date || "Ainda sem registro"}</span>
+        </article>
+        <article>
+          <small>BODY BATTERY</small>
+          <strong>
+            {latestBattery?.batteryNow ?? latestBattery?.batteryWake ?? "—"}
+            {latestBattery &&
+            (latestBattery.batteryNow != null ||
+              latestBattery.batteryWake != null) ? (
+              <i>/100</i>
+            ) : (
+              ""
+            )}
+          </strong>
+          <span>{latestBattery?.date || "Ainda sem registro"}</span>
         </article>
       </section>
       {(tab === "overview" || tab === "training") && (
@@ -278,6 +522,106 @@ export default function AthletePortal({
               </span>
             </article>
           ))}
+        </section>
+      )}
+      {tab === "overview" && data.capabilities?.garminWrite && (
+        <section className="athlete-portal-section athlete-garmin-connection">
+          <div className="athlete-section-title">
+            <div>
+              <span>MEUS DADOS</span>
+              <h2>Conexão Garmin</h2>
+            </div>
+            <span>{data.athlete?.garminConnectionLabel || "Desconectado"}</span>
+          </div>
+          {data.athlete?.garminConnected && !editingGarminKey ? (
+            <>
+              <p>A chave fica cifrada no servidor e não é exibida novamente.</p>
+              <div>
+                <button
+                  type="button"
+                  disabled={garminBusy}
+                  onClick={() => void syncGarmin()}
+                >
+                  {garminBusy
+                    ? "Sincronizando…"
+                    : "Sincronizar meus treinos e saúde"}
+                </button>
+                <button
+                  type="button"
+                  disabled={garminBusy}
+                  onClick={() => {
+                    setGarminKey("");
+                    setEditingGarminKey(true);
+                  }}
+                >
+                  Trocar chave Garmin
+                </button>
+                <button
+                  type="button"
+                  disabled={garminBusy}
+                  onClick={async () => {
+                    setGarminBusy(true);
+                    try {
+                      const r = await fetch("/api/athlete/me/garmin-key", {
+                        method: "DELETE",
+                      });
+                      if (!r.ok) throw Error("Não foi possível desconectar.");
+                      setGarminNotice("Conta Garmin desconectada.");
+                      router.refresh();
+                    } catch (e) {
+                      setGarminNotice(
+                        e instanceof Error
+                          ? e.message
+                          : "Falha ao desconectar.",
+                      );
+                    } finally {
+                      setGarminBusy(false);
+                    }
+                  }}
+                >
+                  Desconectar
+                </button>
+              </div>
+            </>
+          ) : (
+            <form onSubmit={saveGarmin}>
+              <label htmlFor="athlete-personal-api">Personal API Key</label>
+              <input
+                id="athlete-personal-api"
+                type="password"
+                autoComplete="new-password"
+                minLength={16}
+                maxLength={4096}
+                required
+                value={garminKey}
+                onChange={(e) => setGarminKey(e.target.value)}
+                placeholder="Cole sua chave Garmin"
+              />
+              <small>
+                A chave é usada apenas no servidor, cifrada em repouso e nunca
+                mostrada no navegador.
+              </small>
+              <button disabled={garminBusy || !garminKey}>
+                {garminBusy
+                  ? "Salvando…"
+                  : data.athlete?.garminConnected
+                    ? "Salvar nova chave"
+                    : "Conectar minha Garmin"}
+              </button>
+              {editingGarminKey && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingGarminKey(false);
+                    setGarminKey("");
+                  }}
+                >
+                  Cancelar
+                </button>
+              )}
+            </form>
+          )}
+          {garminNotice && <p role="status">{garminNotice}</p>}
         </section>
       )}
       {data.capabilities?.goals && tab === "goals" && (
@@ -379,6 +723,17 @@ export default function AthletePortal({
             </div>
           </div>
           <AthleteEvolutionChart activities={data.activities} />
+        </section>
+      )}
+      {tab === "recovery" && data.capabilities?.health && (
+        <section className="athlete-portal-section">
+          <div className="athlete-section-title">
+            <div>
+              <span>PRONTIDÃO E RECUPERAÇÃO</span>
+              <h2>Seus sinais recentes</h2>
+            </div>
+          </div>
+          <AthleteRecovery health={data.health} />
         </section>
       )}
       {(tab === "overview" || tab === "training") &&
@@ -498,9 +853,11 @@ export default function AthletePortal({
                             <WorkoutAnalysisLoader
                               key={a.id}
                               endpoint={
-                                sessionBased
-                                  ? `/api/athlete-access/session/activities/${encodeURIComponent(a.id)}`
-                                  : `/api/athlete-access/${encodeURIComponent(accessLinkToken!)}/activities/${encodeURIComponent(a.id)}`
+                                accountBased
+                                  ? `/api/athlete-auth/session/activities/${encodeURIComponent(a.id)}`
+                                  : sessionBased
+                                    ? `/api/athlete-access/session/activities/${encodeURIComponent(a.id)}`
+                                    : `/api/athlete-access/${encodeURIComponent(accessLinkToken!)}/activities/${encodeURIComponent(a.id)}`
                               }
                             />
                           )}

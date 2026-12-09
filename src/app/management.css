@@ -1407,7 +1407,7 @@
 }
 .athlete-portal-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 11px;
   margin: 14px 0 23px;
 }
@@ -1439,6 +1439,7 @@
   color: #84917a;
   font-size: 9px;
 }
+.athlete-recovery{display:grid;gap:14px}.athlete-recovery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.athlete-recovery-card{position:relative;display:grid;min-width:0;gap:6px;border:1px solid #e3e9dc;border-radius:11px;padding:13px;background:#fff}.athlete-recovery-card>small{color:#7b896c;font-size:9px;font-weight:750}.athlete-recovery-card>strong{color:#273623;font-size:21px}.athlete-recovery-card>span:last-child{color:#84917a;font-size:9px;line-height:1.45}.athlete-recovery-icon{position:absolute;top:10px;right:10px;display:grid;width:26px;height:26px;place-items:center;border-radius:8px;background:#edf4e1;color:#688b38}.athlete-recovery-icon.coral{background:#fff0ed;color:#ef8575}.athlete-recovery-icon.violet{background:#f2efff;color:#8877e9}.athlete-recovery-icon.blue{background:#ecf5ff;color:#5291d8}.athlete-recovery-icon.lime{background:#f0f7e2;color:#78a841}.athlete-recovery-icon.orange{background:#fff5e8;color:#e59a42}.athlete-recovery-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.athlete-recovery-charts>article{min-width:0;border:1px solid #e3e9dc;border-radius:11px;padding:13px;background:#fff}.athlete-recovery-charts>article>header{display:grid;gap:3px;margin-bottom:9px}.athlete-recovery-charts>article>header strong{color:#33442c;font-size:10px}.athlete-recovery-charts>article>header span,.athlete-recovery-charts>article>p{color:#84917a;font-size:9px}.athlete-recovery-note{margin:0;color:#84917a;font-size:9px;line-height:1.5}
 .athlete-portal-section {
   margin-top: 14px;
   border: 1px solid #e3e9dc;
@@ -1638,9 +1639,7 @@
   .coach-postworkout-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .athlete-portal-stats {
-    grid-template-columns: 1fr;
-  }
+  .athlete-portal-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
   .athlete-portal-stats article {
     grid-template-columns: 1fr auto;
     align-items: center;
@@ -1648,6 +1647,7 @@
   .athlete-portal-stats article > span {
     grid-column: 1/-1;
   }
+  .athlete-recovery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.athlete-recovery-charts{grid-template-columns:1fr}
   .coach-message-header {
     align-items: flex-start;
     flex-direction: column;

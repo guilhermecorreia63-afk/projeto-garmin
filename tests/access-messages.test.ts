@@ -140,7 +140,7 @@ afterAll(() => {
 describe("links de leitura e fila de mensagens", () => {
   it("emite token uma vez, persiste somente hash e retorna perfil/atividades curados", async () => {
     const response = await accessRoute.POST(
-      req(`/api/athletes/${athleteId}/access-links`, "POST", {}),
+      req(`/api/athletes/${athleteId}/access-links`, "POST", {scopes:['profile','activities']}),
       context(athleteId),
     );
     expect(response.status).toBe(201);
@@ -178,7 +178,7 @@ describe("links de leitura e fila de mensagens", () => {
     expect(JSON.stringify(data)).not.toMatch(
       /notes|email|whatsapp|apiKey|ciphertext|averageHR|rhr|stress/i,
     );
-    expect(data.health[0]).toEqual({ date: "2026-03-01", sleepScore: 80 });
+    expect(data.health).toEqual([]);
   });
 
   it("rejeita token malformado, revogado e expirado", async () => {

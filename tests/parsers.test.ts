@@ -55,14 +55,28 @@ describe("parseActivity", () => {
 
 describe("parseHealth", () => {
   it("aceita sono DTO direto e resumo diário com os campos observados", () => {
-    expect(parseHealth("2026-11-13", dailySummary(), dailySleep())).toEqual({
+    expect(
+      parseHealth("2026-11-13", dailySummary(), dailySleep()),
+    ).toMatchObject({
       date: "2026-11-13",
       rhr: 55,
       rhr7: 50,
       batteryWake: 80,
       batteryNow: 60,
+      batteryCharged: 40,
+      batteryDrained: 3,
+      batteryHigh: 82,
+      batteryLow: 35,
       steps: 8000,
+      dailyStepGoal: 10000,
       stress: 25,
+      maxStress: 70,
+      stressSeconds: 3000,
+      activeSeconds: 5000,
+      highlyActiveSeconds: 1200,
+      activeCalories: 450,
+      minHeartRate: 45,
+      maxHeartRate: 180,
       sleepSeconds: 25200,
       deep: 3600,
       light: 7200,

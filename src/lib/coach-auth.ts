@@ -2,7 +2,9 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const coachCookieName = "coachpulse_coach_session";
+export const athleteCookieName = "coachpulse_athlete_session";
 export const coachSessionMaxAge = 8 * 60 * 60;
+export const athleteSessionMaxAge = 30 * 24 * 60 * 60;
 export function coachAuthConfigured() {
   return (
     !!process.env.COACH_ACCESS_PASSWORD &&
@@ -20,6 +22,46 @@ function secret() {
 function hmac(value: string) {
   return createHmac("sha256", secret()).update(value).digest();
 }
+function makeSession(payload: Record<string, string | number>) {
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${encoded}.${hmac(encoded).toString("base64url")}`;
+}
+function readSession(
+  token: string | undefined | null,
+  now = Date.now(),
+): Record<string, unknown> | null {
+  if (!token || token.length > 2048) return null;
+  const parts = token.split(".");
+  if (
+    parts.length !== 2 ||
+    !/^[A-Za-z0-9_-]+$/.test(parts[0]) ||
+    !/^[A-Za-z0-9_-]+$/.test(parts[1])
+  )
+    return null;
+  try {
+    const signature = Buffer.from(parts[1], "base64url");
+    const expected = hmac(parts[0]);
+    if (
+      signature.length !== expected.length ||
+      !timingSafeEqual(signature, expected)
+    )
+      return null;
+    const payload = JSON.parse(
+      Buffer.from(parts[0], "base64url").toString("utf8"),
+    );
+    if (
+      payload.v !== 1 ||
+      !Number.isFinite(payload.iat) ||
+      !Number.isFinite(payload.exp) ||
+      payload.iat > now + 30_000 ||
+      payload.exp <= now
+    )
+      return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
 export function verifyCoachPassword(value: string) {
   const expected = process.env.COACH_ACCESS_PASSWORD;
   if (!expected || Buffer.byteLength(expected, "utf8") < 16) return false;
@@ -28,51 +70,54 @@ export function verifyCoachPassword(value: string) {
   return timingSafeEqual(actualHash, expectedHash);
 }
 export function createCoachSession(now = Date.now()) {
-  const payload = Buffer.from(
-    JSON.stringify({
-      v: 1,
-      sub: "coach",
-      iat: now,
-      exp: now + coachSessionMaxAge * 1000,
-    }),
-  ).toString("base64url");
-  return `${payload}.${hmac(payload).toString("base64url")}`;
+  return makeSession({
+    v: 1,
+    role: "coach",
+    sub: "coach",
+    iat: now,
+    exp: now + coachSessionMaxAge * 1000,
+  });
 }
 export function verifyCoachSession(
   token: string | undefined | null,
   now = Date.now(),
 ) {
-  if (!token || token.length > 2048) return false;
-  const parts = token.split(".");
+  const payload = readSession(token, now);
+  return (
+    !!payload &&
+    payload.role === "coach" &&
+    payload.sub === "coach" &&
+    Number(payload.exp) - Number(payload.iat) <= coachSessionMaxAge * 1000
+  );
+}
+export function createAthleteSession(
+  accountId: string,
+  athleteId: string,
+  now = Date.now(),
+) {
+  return makeSession({
+    v: 1,
+    role: "athlete",
+    sub: accountId,
+    athleteId,
+    iat: now,
+    exp: now + athleteSessionMaxAge * 1000,
+  });
+}
+export function verifyAthleteSession(
+  token: string | undefined | null,
+  now = Date.now(),
+): { accountId: string; athleteId: string } | null {
+  const payload = readSession(token, now);
   if (
-    parts.length !== 2 ||
-    !/^[A-Za-z0-9_-]+$/.test(parts[0]) ||
-    !/^[A-Za-z0-9_-]+$/.test(parts[1])
+    !payload ||
+    payload.role !== "athlete" ||
+    typeof payload.sub !== "string" ||
+    typeof payload.athleteId !== "string" ||
+    Number(payload.exp) - Number(payload.iat) > athleteSessionMaxAge * 1000
   )
-    return false;
-  try {
-    const signature = Buffer.from(parts[1], "base64url");
-    const expected = hmac(parts[0]);
-    if (
-      signature.length !== expected.length ||
-      !timingSafeEqual(signature, expected)
-    )
-      return false;
-    const payload = JSON.parse(
-      Buffer.from(parts[0], "base64url").toString("utf8"),
-    );
-    return (
-      payload.v === 1 &&
-      payload.sub === "coach" &&
-      Number.isFinite(payload.iat) &&
-      Number.isFinite(payload.exp) &&
-      payload.iat <= now + 30_000 &&
-      payload.exp > now &&
-      payload.exp - payload.iat <= coachSessionMaxAge * 1000
-    );
-  } catch {
-    return false;
-  }
+    return null;
+  return { accountId: payload.sub, athleteId: payload.athleteId };
 }
 export function coachCookieToken(request: Request) {
   const header = request.headers.get("cookie") || "";
@@ -91,6 +136,24 @@ export function coachCookieToken(request: Request) {
 }
 export function coachRequestAuthorized(request: Request) {
   return verifyCoachSession(coachCookieToken(request));
+}
+export function athleteCookieToken(request: Request) {
+  const header = request.headers.get("cookie") || "";
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() === athleteCookieName) {
+      try {
+        return decodeURIComponent(part.slice(index + 1).trim());
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+export function athleteRequestSession(request: Request) {
+  return verifyAthleteSession(athleteCookieToken(request));
 }
 export function sameOriginRequest(request: Request) {
   const origin = request.headers.get("origin");
