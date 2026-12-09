@@ -36,15 +36,28 @@ try {
   const data = await api.json();
   assert.equal(data.athletes.length, 4);
   assert.equal(data.athletes.filter((a) => a.demo).length, 3);
+  const realAthlete = data.athletes.find((a) => !a.demo);
+  const simulatedAthlete = data.athletes.find((a) => a.demo);
+  const athleteSelect = page.getByLabel("Selecionar atleta", { exact: true });
+  await athleteSelect.selectOption(simulatedAthlete.id);
+  await expect(
+    page.getByRole("heading", {
+      name: new RegExp(`Olá, ${simulatedAthlete.name.split(" ")[0]}`),
+    }),
+  ).toBeVisible();
+  await athleteSelect.selectOption(realAthlete.id);
+  await expect(
+    page.getByRole("heading", { name: /Olá, Guilherme/ }),
+  ).toBeVisible();
   assert.ok(
     !JSON.stringify(data).includes("GCDC_"),
     "A resposta nao deve conter a chave Garmin",
   );
-  if (data.athletes[0].activities.some((a) => /run|trail/i.test(a.type))) {
+  if (realAthlete.activities.some((a) => /run|trail/i.test(a.type))) {
     await page.getByRole("button", { name: "Corrida", exact: true }).click();
     await page.locator(".activity-row").first().click();
     await expect(page.locator(".activity-detail").first()).toBeVisible();
-    const activity = [...data.athletes[0].activities]
+    const activity = [...realAthlete.activities]
       .filter((a) => /run|trail/i.test(a.type))
       .sort((a, b) => b.start.localeCompare(a.start))[0];
     if (activity.distance > 0) {
@@ -62,14 +75,14 @@ try {
   await page.getByRole("button", { name: "Treinador", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Treinos programados e pós-treino" }),
-  ).toBeVisible({timeout:15000});
+  ).toBeVisible({ timeout: 15000 });
   const postWorkoutSelect = page.getByLabel(
     "Atividade para análise pós-treino",
     { exact: true },
   );
   const activityPage = await (
     await context.request.get(
-      `${base}/api/athletes/${data.athletes[0].id}/activities`,
+      `${base}/api/athletes/${realAthlete.id}/activities`,
     )
   ).json();
   await expect(postWorkoutSelect.locator("option")).toHaveCount(

@@ -824,7 +824,18 @@ export default function Dashboard({
 }) {
   const [data, setData] = useState(initialData);
   const [tab, setTab] = useState<Tab>("profile");
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useState(
+    () =>
+      initialData.athletes.find((item) => !item.demo)?.id ??
+      initialData.athletes[0]?.id ??
+      "",
+  );
+  const [athleteStatus, setAthleteStatus] = useState<{
+    lastSync: string | null;
+    syncErrors: string[];
+    connected: boolean;
+    coverageEnd: string | null;
+  } | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
   const [syncError, setSyncError] = useState("");
@@ -846,16 +857,43 @@ export default function Dashboard({
       setTab("coach");
   }, []);
   const athlete =
-    tab === "profile"
-      ? data.athletes.find((item) => !item.demo)
-      : (data.athletes.find((item) => item.id === selectedId) ??
-        data.athletes.find((item) => !item.demo) ??
-        data.athletes[0]);
+    data.athletes.find((item) => item.id === selectedId) ??
+    data.athletes.find((item) => !item.demo) ??
+    data.athletes[0];
+  const selectedProfile = data.profiles?.find(
+    (profile) => profile.id === athlete?.id,
+  );
+  useEffect(() => {
+    if (!athlete) return;
+    let active = true;
+    fetch(`/api/athletes/${encodeURIComponent(athlete.id)}/status`, {
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .then((status) => {
+        if (active && status) setAthleteStatus(status);
+      })
+      .catch(() => {
+        if (active) setAthleteStatus(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [athlete?.id]);
   const stats = athlete ? analyze(athlete) : null;
   const projection = athlete ? project(athlete, projectionWeeks) : [];
   const demo = !!athlete?.demo;
-  const lastUpdated = data.lastSync
-    ? dateLabel(data.lastSync, {
+  const lastSync =
+    athleteStatus?.lastSync ??
+    (athlete?.id === "guilherme" ? data.lastSync : null);
+  const connected =
+    selectedProfile?.connected ??
+    (athlete?.id === "guilherme" ? data.configured : false);
+  const lastUpdated = lastSync
+    ? dateLabel(lastSync, {
         day: "numeric",
         month: "long",
         hour: "2-digit",
@@ -973,19 +1011,27 @@ export default function Dashboard({
             </span>
           </div>
           <strong>
-            {data.configured ? "Conta conectada" : "Aguardando configuração"}
+            {athlete?.demo
+              ? "Perfil simulado"
+              : connected
+                ? "Conta conectada"
+                : "Aguardando configuração"}
           </strong>
           <small>
-            {data.configured
-              ? `Atualizado ${lastUpdated}`
-              : "Configure sua chave de API"}
+            {athlete?.demo
+              ? "Dados de demonstração"
+              : connected
+                ? `Atualizado ${lastUpdated}`
+                : "Configure sua chave de API"}
           </small>
         </div>
         <div className="sidebar-footer">
-          <span className="avatar">G</span>
+          <span className="avatar">
+            {athlete?.name.trim().charAt(0).toUpperCase() ?? "A"}
+          </span>
           <span className="user-label">
-            <strong>Guilherme</strong>
-            <small>Atleta</small>
+            <strong>{athlete?.name ?? "Atleta"}</strong>
+            <small>{athlete?.profile ?? "Perfil"}</small>
           </span>
           <ChevronDown size={15} />
         </div>
@@ -1059,7 +1105,8 @@ export default function Dashboard({
               <h1>
                 {tab === "profile" ? (
                   <>
-                    Olá, Guilherme<span className="wave">.</span>
+                    Olá, {athlete?.name.split(" ")[0] ?? "Atleta"}
+                    <span className="wave">.</span>
                   </>
                 ) : tab === "coach" ? (
                   "Seu treinador"
@@ -1076,9 +1123,15 @@ export default function Dashboard({
               </p>
             </div>
             <div className="heading-tools">
-              {tab !== "profile" && (
+              {
                 <label className="athlete-select">
-                  <span>{tab === "coach" ? "Atleta" : "Projetar"}</span>
+                  <span>
+                    {tab === "profile"
+                      ? "Perfil"
+                      : tab === "coach"
+                        ? "Atleta"
+                        : "Projetar"}
+                  </span>
                   <select
                     value={athlete?.id ?? ""}
                     onChange={(event) => setSelectedId(event.target.value)}
@@ -1093,7 +1146,7 @@ export default function Dashboard({
                   </select>
                   <ChevronDown size={15} />
                 </label>
-              )}
+              }
               {demo && (
                 <span className="simulated-badge">
                   <span />
@@ -1102,7 +1155,7 @@ export default function Dashboard({
               )}
             </div>
           </div>
-          {!data.configured && (
+          {!connected && !athlete?.demo && (
             <div className="config-banner">
               <span className="config-icon">
                 <AlertCircle size={19} />
@@ -1135,10 +1188,15 @@ export default function Dashboard({
               <span>{syncMessage}</span>
             </div>
           )}
-          {data.syncErrors?.length > 0 && (
+          {(
+            athleteStatus?.syncErrors ??
+            (athlete?.id === "guilherme" ? data.syncErrors : [])
+          )?.length > 0 && (
             <div className="notice error-notice">
               <ShieldAlert size={17} />
-              <span>{data.syncErrors.join(" · ")}</span>
+              <span>
+                {(athleteStatus?.syncErrors ?? data.syncErrors).join(" · ")}
+              </span>
             </div>
           )}
           {!athlete ? (
@@ -1202,8 +1260,9 @@ export default function Dashboard({
                       <h2>Sinais do seu corpo</h2>
                     </div>
                     <span className="section-caption">
-                      {data.coverageEnd
-                        ? `Atualizado ${dateLabel(data.coverageEnd)}`
+                      {athleteStatus?.coverageEnd ||
+                      (athlete?.id === "guilherme" && data.coverageEnd)
+                        ? `Atualizado ${dateLabel(athleteStatus?.coverageEnd ?? data.coverageEnd!)}`
                         : "Dados Garmin"}
                     </span>
                   </div>
@@ -1465,7 +1524,10 @@ export default function Dashboard({
                     athletes={data.athletes}
                     profiles={data.profiles}
                     selectedId={athlete.id}
-                    onSelect={(person) => setSelectedId(person.id)}
+                    onSelect={(person) => {
+                      setSelectedId(person.id);
+                      switchTab("profile");
+                    }}
                   />
                   <div className="coach-banner">
                     <div className="coach-orbit orbit-one" />
