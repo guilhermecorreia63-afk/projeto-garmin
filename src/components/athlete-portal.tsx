@@ -21,6 +21,7 @@ import GoalProgressChart from "./goal-progress-chart";
 import type { SharedGoalProgress } from "@/lib/goals";
 import AthleteEvolutionChart from "./athlete-evolution-chart";
 import AthleteRecovery from "./athlete-recovery";
+import AthleteAccountUpgrade from "./athlete-account-upgrade";
 import type { AthleteHealth } from "./athlete-recovery";
 type Props = {
   athlete: {
@@ -523,6 +524,9 @@ export default function AthletePortal({
             </article>
           ))}
         </section>
+      )}
+      {tab === "overview" && sessionBased && !accountBased && (
+        <AthleteAccountUpgrade />
       )}
       {tab === "overview" && data.capabilities?.garminWrite && (
         <section className="athlete-portal-section athlete-garmin-connection">

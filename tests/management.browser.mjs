@@ -271,6 +271,43 @@ try {
   ).json();
   assert.equal(secondAthleteView.athlete.name, "Guilherme — Atleta Principal");
   assert.notEqual(secondAthleteView.athlete.name, "Aluno Piloto Atualizado");
+  const secondAthleteContext = await browser.newContext();
+  const secondAthletePage = await secondAthleteContext.newPage();
+  await secondAthletePage.goto(shareUrl, { waitUntil: "networkidle" });
+  await secondAthletePage
+    .getByRole("button", { name: "Código temporário", exact: true })
+    .click();
+  await secondAthletePage
+    .getByLabel("Código individual do treinador", { exact: true })
+    .fill(secondLink.accessCode);
+  await secondAthletePage
+    .getByRole("button", { name: "Acessar meu perfil", exact: true })
+    .click();
+  await expect(
+    secondAthletePage.getByRole("heading", { name: /Olá, Guilherme/ }),
+  ).toBeVisible();
+  await secondAthletePage
+    .getByRole("button", { name: "Criar usuário e senha", exact: true })
+    .click();
+  await secondAthletePage
+    .getByLabel("Usuário", { exact: true })
+    .fill("guilherme.conta");
+  await secondAthletePage
+    .getByLabel("Senha", { exact: true })
+    .fill("senha-de-conta-sintetica-2026");
+  await secondAthletePage
+    .getByLabel("Confirme sua senha", { exact: true })
+    .fill("senha-de-conta-sintetica-2026");
+  await secondAthletePage
+    .getByRole("button", { name: "Ativar meu perfil", exact: true })
+    .click();
+  await expect(
+    secondAthletePage.getByRole("button", {
+      name: "Sair do perfil",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await secondAthleteContext.close();
   const token = accessCode;
   const publicView = await (
     await context.request.get(`${base}/api/athlete-access/${token}`)
@@ -514,7 +551,9 @@ try {
   await page
     .getByRole("button", { name: "Conectar minha Garmin", exact: true })
     .click();
-  await expect(page.getByRole('status').filter({hasText:/Conectado \(••••1234\)/})).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: /Conectado \(••••1234\)/ }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Atualizar prova", exact: true })
     .click();
