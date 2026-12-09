@@ -927,3 +927,4 @@
   font-size: 10px;
   cursor: pointer;
 }
+.runtime-database-error{width:min(720px,calc(100% - 36px));margin:clamp(40px,12vh,120px) auto;border:1px solid #e2e8da;border-radius:16px;padding:clamp(20px,5vw,34px);background:var(--surface);color:var(--ink);box-shadow:0 15px 45px #17291a10}.runtime-database-error h1{margin:0 0 8px;font-size:22px}.runtime-database-error p,.runtime-database-error li{color:var(--muted);font-size:12px;line-height:1.7}.runtime-database-error ul{display:grid;gap:3px;padding-left:21px}.runtime-database-error code{border-radius:5px;padding:3px 5px;background:var(--line);color:var(--ink);font-size:10px}
