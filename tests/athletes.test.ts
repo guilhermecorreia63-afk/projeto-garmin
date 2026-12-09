@@ -14,11 +14,13 @@ describe("persistência de atletas", () => {
     process.env.TURSO_DATABASE_URL = `file:${join(dir, "test.db").replace(/\\/g, "/")}`;
     process.env.ENCRYPTION_SECRET =
       "segredo-sintetico-de-teste-com-tamanho-suficiente";
-    process.env.GARMIN_PERSONAL_API_KEY = "api-key-sintetica-nao-real";
+    process.env.GARMIN_PERSONAL_API_KEY = "";
+    process.env.garmin_token = "api-key-sintetica-nao-real";
     api = await import("../src/lib/db");
   });
   afterAll(() => {
     delete process.env.GARMIN_PERSONAL_API_KEY;
+    delete process.env.garmin_token;
     delete process.env.ENCRYPTION_SECRET;
     delete process.env.TURSO_DATABASE_URL;
     if (dir) {

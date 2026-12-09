@@ -315,7 +315,8 @@ async function bootstrapAthletes(): Promise<void> {
     sql: "INSERT INTO app_migrations (key,completed_at) VALUES ('legacy-snapshot-guilherme-v1',?) ON CONFLICT(key) DO NOTHING",
     args: [now()],
   });
-  const garminKey = process.env.GARMIN_PERSONAL_API_KEY;
+  const garminKey =
+    process.env.GARMIN_PERSONAL_API_KEY || process.env.garmin_token;
   if (garminKey)
     statements.push({
       sql: "UPDATE athletes SET garmin_api_key_encrypted=?,key_last4=?,updated_at=? WHERE id='guilherme' AND garmin_api_key_encrypted IS NULL AND NOT EXISTS (SELECT 1 FROM app_migrations WHERE key='personal-api-key-import-v1')",
