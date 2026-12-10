@@ -6,7 +6,7 @@ export async function requireAthleteSession(request: Request) {
   const session = athleteRequestSession(request);
   if (
     !session ||
-    !(await athleteAccountIsActive(session.accountId, session.athleteId))
+    !(await athleteAccountIsActive(session.accountId, session.athleteId,session.issuedAt))
   )
     throw new ApiError(
       401,

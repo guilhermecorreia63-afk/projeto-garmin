@@ -19,7 +19,7 @@ export default async function AthleteHome() {
   const account = verifyAthleteSession(accountToken);
   if (
     account &&
-    (await athleteAccountIsActive(account.accountId, account.athleteId))
+    (await athleteAccountIsActive(account.accountId, account.athleteId,account.issuedAt))
   ) {
     const profile = await athleteAccountView(account.athleteId).catch(
       () => null,

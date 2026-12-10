@@ -88,7 +88,7 @@ describe("conta individual, chave Garmin e prova do atleta", () => {
     );
     expect(logged).toMatchObject({ accountId: account.accountId, athleteId });
     const token = auth.createAthleteSession(account.accountId, athleteId);
-    expect(auth.verifyAthleteSession(token)).toEqual({
+    expect(auth.verifyAthleteSession(token)).toMatchObject({
       accountId: account.accountId,
       athleteId,
     });
@@ -96,6 +96,13 @@ describe("conta individual, chave Garmin e prova do atleta", () => {
     expect(
       await accounts.athleteAccountIsActive(account.accountId, athleteId),
     ).toBe(true);
+  });
+  it('altera usuário/senha com confirmação e invalida sessões antigas após troca da senha',async()=>{
+    const before=auth.verifyAthleteSession(auth.createAthleteSession(account.accountId,athleteId));expect(before).not.toBeNull();if(!before)throw Error('sessão de teste inválida');
+    const changed=await accounts.changeAthleteCredentials(account.accountId,athleteId,'senha-segura-sintetica-123',{username:'erica.nova',password:'nova-senha-de-atleta-segura-2026'});expect(changed).toMatchObject({username:'erica.nova',passwordChanged:true});
+    expect(await accounts.athleteAccountIsActive(account.accountId,athleteId,before.issuedAt)).toBe(false);
+    expect(await accounts.loginAthleteAccount('erica.runner','senha-segura-sintetica-123')).toBeNull();
+    expect(await accounts.loginAthleteAccount('erica.nova','nova-senha-de-atleta-segura-2026')).toMatchObject({accountId:account.accountId,athleteId,username:'erica.nova'});
   });
   it("cifra a chave individual e nunca a devolve nas respostas", async () => {
     const key = "synthetic-garmin-personal-api-key-not-real";

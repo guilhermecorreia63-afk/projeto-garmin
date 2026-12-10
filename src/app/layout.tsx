@@ -3,6 +3,7 @@ import "./globals.css";
 import "./management.css";
 import "./workout-analysis.css";
 import "./goals.css";
+import "./athlete-races.css";
 export const metadata: Metadata = {
   title: "CoachPulse Garmin | Inteligencia esportiva",
   description:

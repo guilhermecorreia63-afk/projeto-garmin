@@ -59,10 +59,12 @@ export async function initializeDatabase() {
           "CREATE TABLE IF NOT EXISTS consultation_notes (id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES athletes(id) ON DELETE CASCADE, text TEXT NOT NULL, created_at TEXT NOT NULL)",
           "CREATE TABLE IF NOT EXISTS physiological_alerts (id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES athletes(id) ON DELETE CASCADE, date TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, detail TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(athlete_id,date,kind))",
           "CREATE TABLE IF NOT EXISTS athlete_goals (id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES athletes(id) ON DELETE CASCADE, title TEXT NOT NULL, goal_type TEXT NOT NULL CHECK(goal_type IN ('distance','frequency','race')), start_date TEXT NOT NULL, end_date TEXT NOT NULL, target_distance_m REAL, target_sessions_per_week INTEGER NOT NULL DEFAULT 4 CHECK(target_sessions_per_week BETWEEN 1 AND 14), race_name TEXT, race_date TEXT, race_distance_m REAL, target_pace_s_per_km REAL, status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','archived')), created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
-          "CREATE TABLE IF NOT EXISTS athlete_accounts (id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL UNIQUE REFERENCES athletes(id) ON DELETE CASCADE, username TEXT NOT NULL COLLATE NOCASE UNIQUE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, disabled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, last_login_at TEXT)",
+          "CREATE TABLE IF NOT EXISTS athlete_races (id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES athletes(id) ON DELETE CASCADE, name TEXT NOT NULL, race_date TEXT NOT NULL, distance_km REAL, target_pace_min_per_km REAL, status TEXT NOT NULL DEFAULT 'planned' CHECK(status IN ('planned','completed','cancelled')), is_primary INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'athlete', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(athlete_id,race_date,name))",
+          "CREATE TABLE IF NOT EXISTS athlete_accounts (id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL UNIQUE REFERENCES athletes(id) ON DELETE CASCADE, username TEXT NOT NULL COLLATE NOCASE UNIQUE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, password_changed_at TEXT, disabled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, last_login_at TEXT)",
           "CREATE TABLE IF NOT EXISTS coach_notifications (id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES athletes(id) ON DELETE CASCADE, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, payload_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, read_at TEXT)",
           "CREATE INDEX IF NOT EXISTS idx_coach_notifications_unread ON coach_notifications(read_at,created_at)",
           "CREATE INDEX IF NOT EXISTS idx_athlete_goals_period ON athlete_goals(athlete_id,status,start_date,end_date)",
+          "CREATE INDEX IF NOT EXISTS idx_athlete_races_upcoming ON athlete_races(athlete_id,status,race_date)",
           "CREATE TABLE IF NOT EXISTS app_migrations (key TEXT PRIMARY KEY, completed_at TEXT NOT NULL)",
           "CREATE TABLE IF NOT EXISTS provider_connections (id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES athletes(id) ON DELETE CASCADE, provider TEXT NOT NULL CHECK(provider IN ('garmin','strava')), external_athlete_id TEXT, access_token_encrypted TEXT, refresh_token_encrypted TEXT, expires_at INTEGER, scopes TEXT NOT NULL DEFAULT '[]', status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(athlete_id,provider))",
           "CREATE TABLE IF NOT EXISTS activities (id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES athletes(id) ON DELETE CASCADE, dedupe_key TEXT NOT NULL, name TEXT NOT NULL, sport TEXT NOT NULL, started_at TEXT NOT NULL, distance_m REAL NOT NULL DEFAULT 0, elapsed_s REAL NOT NULL DEFAULT 0, moving_s REAL, pause_count INTEGER, paused_s REAL, elevation_gain_m REAL, average_hr REAL, max_hr REAL, cadence REAL, stride_length REAL, average_power REAL, aerobic_effect REAL, anaerobic_effect REAL, training_load REAL, source_provider TEXT NOT NULL, canonical_provider TEXT NOT NULL, payload_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(athlete_id,dedupe_key))",
@@ -83,6 +85,30 @@ export async function initializeDatabase() {
         ],
         "write",
       );
+      const accountColumns = await database().execute(
+        "PRAGMA table_info(athlete_accounts)",
+      );
+      if (
+        !accountColumns.rows.some(
+          (row) => String(row.name) === "password_changed_at",
+        )
+      ) {
+        try {
+          await database().execute(
+            "ALTER TABLE athlete_accounts ADD COLUMN password_changed_at TEXT",
+          );
+        } catch (error) {
+          const current = await database().execute(
+            "PRAGMA table_info(athlete_accounts)",
+          );
+          if (
+            !current.rows.some(
+              (row) => String(row.name) === "password_changed_at",
+            )
+          )
+            throw error;
+        }
+      }
       const info = await database().execute("PRAGMA table_info(athletes)");
       const names = new Set(info.rows.map((row) => String(row.name)));
       for (const [oldName, newName] of [
@@ -103,6 +129,26 @@ export async function initializeDatabase() {
               throw error;
           }
         }
+      }
+      const legacyRaces = await database().execute(
+        "SELECT id,prova_alvo_nome,prova_alvo_data,prova_alvo_distancia_km,prova_alvo_pace_objetivo FROM athletes WHERE demo=0 AND prova_alvo_nome<>'' AND prova_alvo_data IS NOT NULL",
+      );
+      for (const race of legacyRaces.rows) {
+        await database().execute({
+          sql: "INSERT INTO athlete_races(id,athlete_id,name,race_date,distance_km,target_pace_min_per_km,status,is_primary,source,created_at,updated_at) VALUES(?,?,?,?,?,?,'planned',1,'legacy',datetime('now'),datetime('now')) ON CONFLICT(athlete_id,race_date,name) DO NOTHING",
+          args: [
+            randomUUID(),
+            String(race.id),
+            String(race.prova_alvo_nome),
+            String(race.prova_alvo_data),
+            race.prova_alvo_distancia_km == null
+              ? null
+              : Number(race.prova_alvo_distancia_km),
+            race.prova_alvo_pace_objetivo == null
+              ? null
+              : Number(race.prova_alvo_pace_objetivo),
+          ],
+        });
       }
     })().catch((error) => {
       ready = undefined;

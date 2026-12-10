@@ -59,13 +59,14 @@ export async function registerAthleteAccount(
     const results = await database().batch(
       [
         {
-          sql: "INSERT INTO athlete_accounts(id,athlete_id,username,password_salt,password_hash,disabled_at,created_at,updated_at,last_login_at) SELECT ?,?,?,?,?,NULL,?,?,? WHERE EXISTS(SELECT 1 FROM athlete_access_links WHERE id=? AND athlete_id=? AND revoked_at IS NULL AND expires_at>?)",
+          sql: "INSERT INTO athlete_accounts(id,athlete_id,username,password_salt,password_hash,password_changed_at,disabled_at,created_at,updated_at,last_login_at) SELECT ?,?,?,?,?,?,NULL,?,?,? WHERE EXISTS(SELECT 1 FROM athlete_access_links WHERE id=? AND athlete_id=? AND revoked_at IS NULL AND expires_at>?)",
           args: [
             id,
             access.athleteId,
             username,
             salt.toString("base64url"),
             digest.toString("base64url"),
+            stamp,
             stamp,
             stamp,
             stamp,
@@ -144,13 +145,17 @@ export async function loginAthleteAccount(
 export async function athleteAccountIsActive(
   accountId: string,
   athleteId: string,
+  issuedAt?:number,
 ) {
   await initializeDatabase();
   const r = await database().execute({
-    sql: "SELECT 1 FROM athlete_accounts a JOIN athletes p ON p.id=a.athlete_id WHERE a.id=? AND a.athlete_id=? AND a.disabled_at IS NULL AND p.demo=0",
-    args: [accountId, athleteId],
+    sql: "SELECT 1 FROM athlete_accounts a JOIN athletes p ON p.id=a.athlete_id WHERE a.id=? AND a.athlete_id=? AND a.disabled_at IS NULL AND p.demo=0 AND (a.password_changed_at IS NULL OR a.password_changed_at<=?)",
+    args: [accountId, athleteId,issuedAt===undefined?new Date().toISOString():new Date(issuedAt).toISOString()],
   });
   return r.rows.length > 0;
+}
+export async function changeAthleteCredentials(accountId:string,athleteId:string,currentPassword:string,changes:{username:string|null;password:string|null}){
+ await initializeDatabase();const account=await database().execute({sql:'SELECT username,password_salt,password_hash FROM athlete_accounts WHERE id=? AND athlete_id=? AND disabled_at IS NULL',args:[accountId,athleteId]});const row=account.rows[0];if(!row)return null;const actual=await passwordDigest(currentPassword,Buffer.from(String(row.password_salt),'base64url'));const expected=Buffer.from(String(row.password_hash),'base64url');if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return false;const username=changes.username?.normalize('NFKC').trim().toLowerCase()||String(row.username);if(username!==String(row.username).toLowerCase()){const taken=await database().execute({sql:'SELECT 1 FROM athlete_accounts WHERE username=? COLLATE NOCASE AND id<>?',args:[username,accountId]});if(taken.rows.length)throw new AthleteAccountConflict('Este usuário já está em uso.');}const stamp=new Date().toISOString();if(changes.password){const salt=randomBytes(16),hash=await passwordDigest(changes.password,salt);await database().execute({sql:'UPDATE athlete_accounts SET username=?,password_salt=?,password_hash=?,password_changed_at=?,updated_at=? WHERE id=? AND athlete_id=?',args:[username,salt.toString('base64url'),hash.toString('base64url'),stamp,stamp,accountId,athleteId]});return {username,passwordChanged:true,issuedAt:Date.now()};}await database().execute({sql:'UPDATE athlete_accounts SET username=?,updated_at=? WHERE id=? AND athlete_id=?',args:[username,stamp,accountId,athleteId]});return {username,passwordChanged:false,issuedAt:Date.now()};
 }
 export async function setAthleteGarminKey(athleteId: string, key: string) {
   await ensureAthletes();

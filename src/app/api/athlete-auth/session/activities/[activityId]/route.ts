@@ -18,7 +18,7 @@ export async function GET(
     const session = verifyAthleteSession(token);
     if (
       !session ||
-      !(await athleteAccountIsActive(session.accountId, session.athleteId))
+      !(await athleteAccountIsActive(session.accountId, session.athleteId,session.issuedAt))
     )
       return Response.json(
         { error: "Entre com seu usuário e senha." },

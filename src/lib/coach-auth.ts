@@ -107,7 +107,7 @@ export function createAthleteSession(
 export function verifyAthleteSession(
   token: string | undefined | null,
   now = Date.now(),
-): { accountId: string; athleteId: string } | null {
+): { accountId: string; athleteId: string;issuedAt:number } | null {
   const payload = readSession(token, now);
   if (
     !payload ||
@@ -117,7 +117,7 @@ export function verifyAthleteSession(
     Number(payload.exp) - Number(payload.iat) > athleteSessionMaxAge * 1000
   )
     return null;
-  return { accountId: payload.sub, athleteId: payload.athleteId };
+  return { accountId: payload.sub, athleteId: payload.athleteId,issuedAt:Number(payload.iat) };
 }
 export function coachCookieToken(request: Request) {
   const header = request.headers.get("cookie") || "";

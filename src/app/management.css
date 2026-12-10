@@ -1453,6 +1453,137 @@
 .athlete-section-title h2 {
   font-size: 15px;
 }
+.athlete-garmin-connection > .athlete-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.athlete-settings-status {
+  flex: 0 0 auto;
+  border: 1px solid #dce9c7;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #f4f8ed;
+  color: #5e7839;
+  font-size: 10px;
+  font-weight: 700;
+}
+.athlete-settings-card {
+  display: grid;
+  gap: 11px;
+  border: 1px solid #e3e9dc;
+  border-radius: 10px;
+  padding: 13px;
+  background: #fafbf8;
+}
+.athlete-account-current {
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.athlete-account-current > span {
+  color: #7d9255;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+}
+.athlete-account-current > strong {
+  color: #30412a;
+  font-size: 13px;
+}
+.athlete-settings-help {
+  margin: 0;
+  color: #75816c;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.athlete-account-help {
+  margin: 0 0 10px;
+}
+.athlete-settings-form {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+.athlete-settings-form > label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #4d5d43;
+  font-size: 10px;
+  font-weight: 650;
+}
+.athlete-settings-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid #d8e1d0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: white;
+  color: #293725;
+  font: inherit;
+  font-size: 12px;
+}
+.athlete-settings-form input:focus {
+  border-color: #93bd4c;
+  outline: 3px solid #93bd4c2b;
+}
+.athlete-settings-form > .athlete-settings-help {
+  grid-column: 1 / -1;
+}
+.athlete-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.athlete-settings-form > .athlete-settings-actions {
+  grid-column: 1 / -1;
+}
+.athlete-settings-actions > button {
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 8px 13px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.athlete-settings-actions > button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+.athlete-settings-actions > .athlete-settings-primary {
+  border-color: #afe13c;
+  background: #b8ed43;
+  color: #26331e;
+}
+.athlete-settings-actions > .athlete-settings-secondary {
+  border-color: #e0e7da;
+  background: white;
+  color: #405039;
+}
+.athlete-settings-actions > .athlete-settings-danger {
+  border-color: #eedbd4;
+  background: #fffaf8;
+  color: #a55442;
+}
+.athlete-settings-actions > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+.athlete-settings-notice {
+  grid-column: 1 / -1;
+  margin: 0;
+  border: 1px solid #dce9c7;
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: #f4f8ed;
+  color: #526f32;
+  font-size: 10px;
+  line-height: 1.45;
+}
 .athlete-session-list,
 .athlete-activity-list {
   display: grid;
@@ -1648,6 +1779,9 @@
     grid-column: 1/-1;
   }
   .athlete-recovery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.athlete-recovery-charts{grid-template-columns:1fr}
+  .athlete-garmin-connection > .athlete-section-title { align-items: flex-start; }
+  .athlete-settings-form { grid-template-columns: 1fr; }
+  .athlete-settings-actions > button { flex: 1 1 auto; }
   .coach-message-header {
     align-items: flex-start;
     flex-direction: column;

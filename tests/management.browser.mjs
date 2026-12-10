@@ -555,23 +555,60 @@ try {
     page.getByRole("status").filter({ hasText: /Conectado \(••••1234\)/ }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Atualizar prova", exact: true })
+    .getByRole("button", { name: "Ver calendário de provas", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Provas", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Adicionar prova", exact: true })
     .click();
   await page
     .getByLabel("Nome da prova", { exact: true })
     .fill("Corrida escolhida pelo atleta");
   await page.getByLabel("Data", { exact: true }).fill(goalStart);
-  await page.getByLabel("Distância em km", { exact: true }).fill("10");
+  await page.getByLabel("Distância (km)", { exact: true }).fill("10");
   await page
     .getByLabel("Pace-alvo opcional (m:ss/km)", { exact: true })
     .fill("5:30");
   await page
-    .getByRole("button", { name: /Salvar prova e avisar treinador/ })
-    .click();
+    .getByLabel("Definir como prova principal", { exact: true })
+    .check();
+  await page.getByRole("button", { name: "Salvar prova", exact: true }).click();
   await expect(
     page
       .getByRole("status")
       .filter({ hasText: /treinador recebeu uma notificação/ }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator(".athlete-race-info")
+      .filter({ hasText: "Corrida escolhida pelo atleta" }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Conta", exact: true }).click();
+  await expect(
+    page.getByText("Usuário atual: aluno.piloto", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Senha atual", { exact: true })
+    .fill("senha-de-teste-segura-2026");
+  await page
+    .getByLabel("Novo usuário (opcional)", { exact: true })
+    .fill("aluno.piloto.novo");
+  await page
+    .getByLabel("Nova senha (opcional)", { exact: true })
+    .fill("nova-senha-de-atleta-segura-2026");
+  await page
+    .getByLabel("Confirme a nova senha", { exact: true })
+    .fill("nova-senha-de-atleta-segura-2026");
+  await page
+    .getByRole("button", { name: "Atualizar conta", exact: true })
+    .click();
+  await expect(
+    page.getByText("Usuário atual: aluno.piloto.novo", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: /outras sessões foram encerradas/ }),
   ).toBeVisible();
   await page.getByRole("tab", { name: "Desafios", exact: true }).click();
   await expect(page.getByText("Desafio 20 km", { exact: true })).toBeVisible();
@@ -590,7 +627,7 @@ try {
     page.getByRole("img", { name: "Evolução de volume semanal e pace médio" }),
   ).toBeVisible();
   await page.getByRole("tab", { name: "Treinos", exact: true }).click();
-  await page.getByRole("button", { name: "Corrida", exact: true }).click();
+  await page.getByRole('group',{name:'Filtrar meus treinos'}).getByRole("button", { name: "Corrida", exact: true }).click();
   await expect(
     page.getByText("Corrida demonstrativa", { exact: true }),
   ).toBeVisible();
@@ -599,6 +636,33 @@ try {
     page.getByText(/WhatsApp aberto · envio não confirmado/),
   ).toBeVisible();
   await expect(page.getByText(/envio não confirmado/)).toBeVisible();
+  await page.getByRole("tab", { name: "Conta", exact: true }).click();
+  await expect(
+    page.getByText("Usuário atual: aluno.piloto.novo", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Senha atual", { exact: true })
+    .fill("nova-senha-de-atleta-segura-2026");
+  await page
+    .getByLabel("Novo usuário (opcional)", { exact: true })
+    .fill("aluno.piloto.atualizado");
+  await page
+    .getByLabel("Nova senha (opcional)", { exact: true })
+    .fill("senha-final-de-atleta-segura-2026");
+  await page
+    .getByLabel("Confirme a nova senha", { exact: true })
+    .fill("senha-final-de-atleta-segura-2026");
+  await page
+    .getByRole("button", { name: "Atualizar conta", exact: true })
+    .click();
+  await expect(
+    page.getByText("Usuário atual: aluno.piloto.atualizado", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: /outras sessões foram encerradas/ }),
+  ).toBeVisible();
   await page.getByRole("tab", { name: "Treinos", exact: true }).click();
   await page.getByRole("button", { name: /Corrida demonstrativa/ }).click();
   await expect(page.getByTestId("automatic-workout-analysis")).toBeVisible();
@@ -672,7 +736,7 @@ try {
     page.getByRole("heading", { name: /Notificações do atleta/ }),
   ).toBeVisible();
   await expect(
-    page.getByText("Prova informada: Corrida escolhida pelo atleta", {
+    page.getByText("Nova prova informada: Corrida escolhida pelo atleta", {
       exact: true,
     }),
   ).toBeVisible();

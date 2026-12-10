@@ -14,6 +14,7 @@ import { analyzeBlocks } from "./session-analysis";
 import { readWorkoutAnalysis } from "./workout-analysis-service";
 import { getAthlete } from "./athletes";
 import { listGoals } from "./goal-store";
+import { listAthleteRaces } from "./athlete-races";
 
 const now = () => new Date().toISOString();
 export const hashAccessToken = (token: string) =>
@@ -130,11 +131,22 @@ export async function athleteView(token: string) {
 }
 
 export async function athleteAccountView(athleteId: string) {
-  return buildAthleteView(
+  const view = await buildAthleteView(
     athleteId,
     new Set(["profile", "activities", "health", "goals", "messages"]),
     true,
   );
+  if (!view) return null;
+  const account = await database().execute({
+    sql: "SELECT username FROM athlete_accounts WHERE athlete_id=? AND disabled_at IS NULL",
+    args: [athleteId],
+  });
+  return {
+    ...view,
+    account: account.rows[0]
+      ? { username: String(account.rows[0].username) }
+      : null,
+  };
 }
 
 async function buildAthleteView(
@@ -149,6 +161,12 @@ async function buildAthleteView(
   if (!profile.rows[0]) return null;
   const athlete = profile.rows[0];
   const snapshot = await readSnapshot(athleteId);
+  const races = await listAthleteRaces(athleteId);
+  const featuredRace =
+    races.find((race) => race.isPrimary && race.status === "planned") ??
+    races.find((race) => race.status === "planned") ??
+    races.find((race) => race.isPrimary) ??
+    races[0];
   const activities = await listNormalizedActivities(athleteId, 60, 0);
   const sessions = scopes.has("activities")
     ? await listTrainingSessions(athleteId)
@@ -202,6 +220,7 @@ async function buildAthleteView(
   return {
     lastSync: snapshot.lastSync,
     capabilities: {
+      profile: scopes.has("profile"),
       activities: scopes.has("activities"),
       goals: scopes.has("goals"),
       messages: scopes.has("messages"),
@@ -210,28 +229,33 @@ async function buildAthleteView(
       garminWrite: account,
     },
     athlete: scopes.has("profile")
-      ? {
-          name: String(athlete.nome),
+        ? {
+            id:athleteId,
+            name: String(athlete.nome),
           level: String(athlete.nivel),
-          raceName: String(athlete.prova_alvo_nome),
+          raceName: featuredRace?.name ?? String(athlete.prova_alvo_nome),
           raceDate:
-            athlete.prova_alvo_data == null
+            featuredRace?.date ??
+            (athlete.prova_alvo_data == null
               ? null
-              : String(athlete.prova_alvo_data),
+              : String(athlete.prova_alvo_data)),
           raceDistanceKm:
-            athlete.prova_alvo_distancia_km == null
+            featuredRace?.distanceKm ??
+            (athlete.prova_alvo_distancia_km == null
               ? null
-              : Number(athlete.prova_alvo_distancia_km),
+              : Number(athlete.prova_alvo_distancia_km)),
           racePace:
-            athlete.prova_alvo_pace_objetivo == null
+            featuredRace?.paceMinPerKm ??
+            (athlete.prova_alvo_pace_objetivo == null
               ? null
-              : Number(athlete.prova_alvo_pace_objetivo),
+              : Number(athlete.prova_alvo_pace_objetivo)),
           garminConnected: athlete.garmin_api_key_encrypted !== null,
           garminConnectionLabel: athlete.garmin_api_key_encrypted
             ? `Conectado (••••${String(athlete.key_last4 || "")})`
             : "Desconectado",
         }
       : null,
+    races: scopes.has("profile") ? races : [],
     activities: scopes.has("activities")
       ? activities.length
         ? activities.map(

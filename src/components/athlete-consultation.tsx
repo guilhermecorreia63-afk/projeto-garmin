@@ -34,6 +34,7 @@ import {
 } from "@/lib/management-types";
 import AthleteForm from "./athlete-form";
 import GoalManager from "./goal-manager";
+import AthleteRaceManager from "./athlete-race-manager";
 
 type Props = { initialData: ManagedAthlete };
 const status = {
@@ -456,6 +457,7 @@ export default function AthleteConsultation({ initialData }: Props) {
         </article>
       </section>
       <GoalManager fixedAthleteId={data.profile.id} readOnly={demo} />
+      <AthleteRaceManager athleteId={data.profile.id} readOnly={demo} />
       <section className="mg-consult-section">
         <div className="mg-section-head">
           <div>
